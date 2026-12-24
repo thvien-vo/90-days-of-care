@@ -29,7 +29,7 @@
 | 1:43 | Trang **Tua 90 ngày**: **Tới cuộc kế tiếp**, **Bà đang bận** | "Bà bận thì AI hẹn lại trong ngày, không tính là lỡ." |
 | 1:52 | **Tới cuộc kế tiếp**, **Không ai nghe**, làm 3 lần | "Lỡ ba cuộc liên tiếp thì báo điều dưỡng. Cả 90 ngày là 24 cuộc, 78 phút." |
 | 2:05 | Trang **Radar** | "Thuốc A từ 8 lên 9 ca chóng mặt trên 40 người, các thuốc khác 20 trên 1.000. Đây là tín hiệu, chưa phải kết luận, dược sĩ kiểm tra trước." |
-| 2:22 | Trang **Kiểm thử**, **Bộ thi mới** | "Chúng tôi viết đề trước, khóa lại, rồi chấm một lần với 200 bệnh nhân ảo. Xếp đúng mức 92%. Còn sót 4 trên 50 ca Đỏ, chưa đạt mục tiêu 0, nên AI không thay người trực." |
+| 2:22 | Trang **Kiểm thử**, **Bộ thi mới** | "Chúng tôi viết đề trước, khóa lại, rồi chấm một lần với 200 bệnh nhân ảo. Xếp đúng mức 92%. Còn sót 4 trên 50 ca Đỏ. Thêm mô hình nhỏ thì hết sót nhưng báo nhầm nhiều. Vì vậy AI không thay người trực." |
 | 2:45 | | "90 Days of Care, để không ai phải một mình giữa hai lần khám." |
 
 ## Phần thêm, dùng khi giám khảo hỏi

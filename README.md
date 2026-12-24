@@ -23,7 +23,7 @@ Mức Đỏ, Vàng, Xanh do bộ luật trong `backend/app/triage` quyết đị
 
 - Chưa gọi qua số điện thoại thật.
 - Chưa nối VNPT AI. Đội chưa có tài liệu và khóa API, nên chọn `vnpt` sẽ báo lỗi.
-- Phần hiểu lời kể mặc định là bản giả lập bằng từ khóa. Trên bộ thi mới 200 người, bản này **còn sót 4/50 ca Đỏ**, chưa đạt mục tiêu 0. Xem [kết quả kiểm thử](docs/ket-qua-kiem-thu.md).
+- Phần hiểu lời kể mặc định là bản giả lập bằng từ khóa. Trên bộ thi mới 200 người, bản này **còn sót 4/50 ca Đỏ**, chưa đạt mục tiêu 0. Thêm mô hình gemma3:4b thì không sót nhưng báo Đỏ nhầm 31/150 ca. Xem [kết quả kiểm thử](docs/ket-qua-kiem-thu.md).
 - Chưa đo tỉ lệ nghe sai chữ (WER).
 - Cảnh báo Đỏ chỉ hiện và đổ chuông trên trang Điều dưỡng đang mở, chưa nhắn tin hay gọi cho ai. Tin cho người nhà cũng chưa gửi thật.
 - Lịch gọi được lưu và cập nhật, nhưng chưa tự bấm gọi theo giờ. Khi demo, người dùng tự bấm Nghe.

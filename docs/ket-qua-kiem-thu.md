@@ -4,17 +4,24 @@ Chạy ngày 24/12/2026, chỉ dùng chữ, chưa có âm thanh. Mọi người 
 
 ## Bộ thi mới `thi_2`, mỗi cấu hình chạy đúng một lần
 
-| Chỉ số | Mục tiêu | Chỉ từ khóa |
-|---|---|---|
-| Ca Đỏ bị bỏ sót trong 50 ca khẩn cấp | 0 | **4, chưa đạt** |
-| Xếp đúng mức | từ 90% | 92,0%, đạt |
-| F1 bóc thuốc và triệu chứng | từ 0,85 | 0,910, đạt |
-| Báo Đỏ nhầm trong 150 ca còn lại | không đặt | 1 |
-| WER | tối đa 15% | Chưa đo |
+| Chỉ số | Mục tiêu | Chỉ từ khóa | Từ khóa và gemma3:4b |
+|---|---|---|---|
+| Ca Đỏ bị bỏ sót trong 50 ca khẩn cấp | 0 | **4, chưa đạt** | 0, đạt |
+| Xếp đúng mức | từ 90% | 92,0%, đạt | **77,5%, chưa đạt** |
+| F1 bóc thuốc và triệu chứng | từ 0,85 | 0,910, đạt | **0,832, chưa đạt** |
+| Báo Đỏ nhầm trong 150 ca còn lại | không đặt | 1 | **31** |
+| WER | tối đa 15% | Chưa đo | Chưa đo |
+
+**Chưa cấu hình nào đạt đủ ba mục tiêu đã đo.**
 
 - Luật, từ khóa và lời nhắc được chốt ở commit `6915ba2` trước khi chạy, sau đó không sửa.
-- **Trong 4 ca Đỏ bị sót, 2 ca ra Vàng và 2 ca ra Xanh.** Ca ra Xanh là loại nguy hiểm nhất vì không ai được báo.
+- Gemma không sót ca Đỏ nào, nhưng báo Đỏ nhầm cứ 5 ca thì có 1. Một phần lý do không sót là nó báo Đỏ quá tay, nên chưa thể coi là hiểu tốt hơn.
+- **Khi chỉ dùng từ khóa, trong 4 ca Đỏ bị sót, 2 ca ra Vàng và 2 ca ra Xanh.** Ca ra Xanh là loại nguy hiểm nhất vì không ai được báo.
 - Cấu hình chỉ từ khóa không có mô hình AI, nên điểm này không phải chất lượng AI.
+
+## Thời gian trả lời của gemma3:4b
+
+Đo trên một máy có RTX 3060 6 GB, gọi lần lượt 49 lượt nói của bộ luyện tập, tính trọn từ lúc nhận chữ tới lúc có câu tiếp theo: trung vị 1,5 giây, 95% dưới 2,0 giây, chậm nhất 2,1 giây. Dưới mức 4 giây, đủ nhanh để gọi trực tiếp. Chưa tính thời gian nghe và đọc thành tiếng.
 
 ## Cách làm để số không bị đẹp giả
 
@@ -34,6 +41,8 @@ fb817135b1cd41fd996bdb87a8cee6354782de524e2602a432c42e1c0ad81f09
 
 Chỉ từ khóa: sót 0/30 ca Đỏ, đúng mức 100%, F1 0,983. Luật được chỉnh theo chính bộ này nên **số này không nói lên chất lượng**.
 
+Từ khóa và gemma3:4b: sót 0/30, đúng mức 79,2%, F1 0,867, báo Đỏ nhầm 25/90. Đã thử một lời nhắc chi tiết hơn nhưng F1 tụt còn 0,698, nên giữ lời nhắc cũ.
+
 ## Bộ thi cũ `thi`
 
 Đã lộ sau nhiều lần chạy, giữ lại để theo dõi. Ghép từ 61 mẫu ca nên không phải 200 lời kể khác nhau hoàn toàn.
@@ -49,4 +58,4 @@ Giữa lần 1 và lần 2 chỉ sửa một lỗi kịch bản: người bệnh
 
 ## Chạy lại
 
-Trong thư mục `backend`: `.venv\Scripts\python -m app.sim.run thi_2`. Cùng luật thì ra đúng các số trên.
+Trong thư mục `backend`: `.venv\Scripts\python -m app.sim.run thi_2`. Cùng luật thì ra đúng các số của cột chỉ từ khóa. Cột Gemma cần cấu hình như trong `.env.example`.

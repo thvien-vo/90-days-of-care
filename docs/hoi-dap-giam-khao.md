@@ -12,7 +12,7 @@ Bộ luật viết bằng code, đọc được từng dòng. Mô hình ngôn ng
 Chưa ai duyệt. Màn hình và file luật đều ghi rõ điều đó. Đội đã soạn sẵn phiếu duyệt từng dòng và cần bác sĩ xem trước khi thử với người thật.
 
 **4. Bỏ sót ca nguy hiểm thì sao?**
-Có bỏ sót. Trên bộ thi mới, bản chỉ dùng từ khóa còn sót 4 trên 50 ca Đỏ, 2 ca trong đó ra Xanh. Mục tiêu là 0, nên chưa đạt. Vì vậy AI không thay người trực. Câu nào nhắc tới cơ thể mà máy không hiểu thì lên Vàng để điều dưỡng gọi, không cho Xanh.
+Có bỏ sót. Trên bộ thi mới, bản chỉ dùng từ khóa còn sót 4 trên 50 ca Đỏ, 2 ca trong đó ra Xanh. Mục tiêu là 0, nên chưa đạt. Thêm mô hình gemma3:4b thì không sót ca nào, nhưng báo Đỏ nhầm 31 trên 150 ca. Vì vậy AI không thay người trực. Câu nào nhắc tới cơ thể mà máy không hiểu thì lên Vàng để điều dưỡng gọi, không cho Xanh.
 
 **5. Mô hình ngôn ngữ bịa thì sao?**
 Mỗi thông tin phải kèm câu gốc của người bệnh, không khớp thì bỏ. Trả sai định dạng hai lần thì chuyển người thật. Riêng dấu hiệu Đỏ thì giữ lại để người kiểm tra, nên có báo nhầm.
@@ -21,7 +21,7 @@ Mỗi thông tin phải kèm câu gốc của người bệnh, không khớp th�
 Chưa, vì đội chưa có tài liệu và khóa. Chỗ gắn SmartVoice, SmartBot, SmartReader đã tách riêng, có bộ test chung chờ sẵn. Phần nghe nói đang dùng Chrome, đọc đơn thuốc đang là giả lập.
 
 **7. Vậy AI trong bản demo là gì?**
-Mặc định, phần hiểu lời kể chạy bằng từ khóa, chưa phải mô hình ngôn ngữ. Đội đã thử thêm mô hình nhỏ chạy trên máy (gemma3:4b), điểm từng cấu hình nằm ở trang Kiểm thử.
+Mặc định, phần hiểu lời kể chạy bằng từ khóa, chưa phải mô hình ngôn ngữ. Đội đã thử thêm mô hình nhỏ chạy trên máy (gemma3:4b), mỗi lượt mất khoảng 1,5 giây. Nó chưa đủ tốt để bật mặc định: xếp đúng mức 77,5%, trong khi chỉ từ khóa là 92,0%.
 
 **8. Có gọi được qua điện thoại thật không?**
 Chưa. Cuộc gọi đang giả lập trên trang web. Lịch gọi tính thật, nhưng khi demo người dùng tự bấm nghe.
