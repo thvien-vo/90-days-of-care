@@ -9,6 +9,7 @@ from app.agent import service
 from app.agent.flow import NewMemory
 from app.agent.memory import pick_for_next_call, save
 from app.seed import seed
+from app.triage.queue import build_queue
 
 NOW = datetime(2027, 1, 21, 8, 0)
 LLM = MockLLM()
@@ -65,6 +66,25 @@ def test_bao_do_ngay_giua_cuoc_goi(conn):
     service.add_turn(conn, LLM, call_id, "bà khó thở nữa", NOW)
     alerts = conn.execute("SELECT * FROM alerts WHERE call_id = ?", (call_id,)).fetchall()
     assert len(alerts) == 1 and "khó thở" in alerts[0]["reasons"] and "đau ngực" in alerts[0]["reasons"]
+
+
+class Suspicious(MockLLM):
+    def extract(self, request):
+        out = json.loads(super().extract(request))
+        out["red_flags"] = [{"code": "kho_tho", "quote": request.utterance}]
+        return json.dumps(out)
+
+
+def test_hoi_lai_dau_hieu_khan_ma_mat_tin_hieu_thi_bao_som(conn):
+    call_id = service.start_call(conn, 1, NOW)
+    service.add_turn(conn, Suspicious(), call_id, "Bà thấy sao sao", NOW)
+    service.close_stale(conn, NOW + timedelta(minutes=1))
+    assert one(conn, "SELECT COUNT(*) FROM alerts")[0] == 0
+    service.close_stale(conn, NOW + timedelta(minutes=3))
+    alert = one(conn, "SELECT * FROM alerts WHERE call_id = ?", call_id)
+    assert alert["level"] == "nghi_do" and "Gọi kiểm tra ngay" in alert["reasons"]
+    item = build_queue(conn)["waiting"][0]
+    assert item["level"] == "nghi_do" and item["urgent_unseen"] == [alert["id"]]
 
 
 def test_ca_do_da_xu_ly_thi_khong_tao_lai(conn):

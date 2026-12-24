@@ -1,4 +1,4 @@
-"""Từ khóa chạy song song với mô hình: gộp hai bên, một bên báo Đỏ là Đỏ."""
+"""Từ khóa chạy song song với mô hình: gộp hai bên. Dấu hiệu khẩn chỉ mô hình báo thì hỏi lại, xem test_flow."""
 
 from app.agent.understand import add_keywords
 from app.models.extraction import TurnExtraction

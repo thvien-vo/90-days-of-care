@@ -1,4 +1,4 @@
-"""Bộ luật xếp mức Xanh, Vàng, Đỏ. BẢN NHÁP ĐỂ DEMO, CHƯA ĐƯỢC BÁC SĨ DUYỆT.
+"""Bộ luật xếp mức Xanh, Vàng, Nghi Đỏ, Đỏ. BẢN NHÁP ĐỂ DEMO, CHƯA ĐƯỢC BÁC SĨ DUYỆT.
 
 Mức do code ở đây quyết định, không do mô hình ngôn ngữ. Máy chỉ nâng mức, chỉ nhân viên y tế được hạ.
 """
@@ -13,6 +13,12 @@ from app.triage.text import normalize
 
 MIN_CONFIDENCE = RULES["nguong"]["do_chac_chan_toi_thieu"]
 FORGET_DAYS_YELLOW = RULES["nguong"]["so_ngay_quen_thanh_vang"]
+
+# Dấu hiệu khẩn hay đi cùng nhau thì hỏi lại chung một câu.
+SIGN_GROUP = {
+    RedFlag.DAU_NGUC: "tim_phoi", RedFlag.KHO_THO: "tim_phoi", RedFlag.NGAT: "ngat", RedFlag.YEU_LIET: "than_kinh",
+    RedFlag.NOI_KHO: "than_kinh", RedFlag.TUYET_VONG: "tuyet_vong",
+}
 
 
 class TriageReason(BaseModel):
@@ -33,6 +39,9 @@ class TriageContext(BaseModel):
     red_check_yes: tuple[str, int] | None = None
     red_check_unclear: bool = False
     body_unclear: tuple[str, int] | None = None
+    suspected_red: list[tuple[RedFlag, str, int]] = []  # Chỉ mô hình báo, đang chờ hoặc chưa có câu trả lời rõ.
+    denied_red: list[tuple[RedFlag, str, int]] = []  # Chỉ mô hình báo, người bệnh nói rõ là không.
+    keywords_only: bool = False
     sad_lasting: str | None = None
     incomplete: bool = False
     utterances: list[str] = []
@@ -50,10 +59,12 @@ def merge_levels(*levels: Level) -> Level:
 
 def triage(x: CallExtraction, ctx: TriageContext | None = None) -> TriageResult:
     ctx = ctx or TriageContext()
-    reasons = _red(x, ctx) + _yellow(x, ctx)
+    reasons = _red(x, ctx) + _suspected(ctx) + _yellow(x, ctx)
     level = merge_levels(Level.XANH, *(r.level for r in reasons))
     if not reasons:
         reasons = [_green(x)]
+    if ctx.keywords_only:
+        reasons.append(TriageReason(code="chi_tu_khoa", level=Level.XANH, text="Mô hình AI không trả lời, cuộc này chỉ xét bằng từ khóa"))
     reasons.sort(key=lambda r: -r.level.rank)
     return TriageResult(level=level, reasons=reasons, needs_human_check=level != Level.XANH)
 
@@ -76,6 +87,16 @@ def _red(x: CallExtraction, ctx: TriageContext) -> list[TriageReason]:
     return out
 
 
+def _suspected(ctx: TriageContext) -> list[TriageReason]:
+    return [
+        TriageReason(
+            code="nghi_do", level=Level.NGHI_DO, text=f"AI nghi {RED_FLAG_LABELS[code]}, hỏi lại chưa rõ. Gọi kiểm tra ngay",
+            quote=quote, turn_no=turn_no,
+        )
+        for code, quote, turn_no in ctx.suspected_red
+    ]
+
+
 def _yellow(x: CallExtraction, ctx: TriageContext) -> list[TriageReason]:
     out = [
         TriageReason(code="trieu_chung", level=Level.VANG, text=f"Triệu chứng mới: {s.name}", quote=s.quote, turn_no=s.turn_no)
@@ -94,6 +115,11 @@ def _yellow(x: CallExtraction, ctx: TriageContext) -> list[TriageReason]:
     for code, quote in ctx.resolved_red:
         label = RED_FLAG_LABELS[RedFlag(code)]
         out.append(TriageReason(code="do_da_het", level=Level.VANG, text=f"Từng có {label}, nay kể đã hết", quote=quote))
+    for code, quote, turn_no in ctx.denied_red:
+        out.append(TriageReason(
+            code="nghi_ma_noi_khong", level=Level.VANG, quote=quote, turn_no=turn_no,
+            text=f"AI nghi dấu hiệu khẩn ({RED_FLAG_LABELS[code]}), người bệnh nói không có",
+        ))
     for text in ctx.utterances:
         if re.search(RULES["giau_benh"], normalize(text)):
             out.append(TriageReason(code="giau_benh", level=Level.VANG, text="Không muốn cho người khác biết", quote=text))

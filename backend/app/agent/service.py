@@ -18,6 +18,7 @@ from app.schedule import service as schedule
 from app.schedule.service import iso
 
 STALE_AFTER = timedelta(minutes=10)
+CONFIRM_STALE_AFTER = timedelta(minutes=2)  # Đang hỏi lại dấu hiệu khẩn mà mất tín hiệu thì không được chờ lâu.
 MS_PER_CHAR = 65  # Ước lượng thời gian đọc khi trình duyệt chưa báo mốc thật.
 
 _locks: dict[int, threading.Lock] = defaultdict(threading.Lock)
@@ -153,9 +154,10 @@ def decline_call(conn: sqlite3.Connection, patient_id: int, now: datetime) -> bo
 
 def close_stale(conn: sqlite3.Connection, now: datetime) -> None:
     """Cuộc bỏ dở quá 10 phút, ví dụ đóng trình duyệt: chốt lại để điều dưỡng vẫn thấy."""
-    for row in conn.execute("SELECT id, started_at FROM calls WHERE ended_at IS NULL").fetchall():
+    for row in conn.execute("SELECT id, started_at, session FROM calls WHERE ended_at IS NULL").fetchall():
         last = conn.execute("SELECT MAX(end_ms) FROM turns WHERE call_id = ?", (row["id"],)).fetchone()[0] or 0
-        if now - (datetime.fromisoformat(row["started_at"]) + timedelta(milliseconds=last)) > STALE_AFTER:
+        limit = CONFIRM_STALE_AFTER if json.loads(row["session"]).get("slot") == "red_confirm" else STALE_AFTER
+        if now - (datetime.fromisoformat(row["started_at"]) + timedelta(milliseconds=last)) > limit:
             end_call(conn, row["id"], now)
 
 
@@ -202,8 +204,8 @@ def _update_schedule(conn, call: sqlite3.Row, state: CallState, now: datetime) -
         return
     if scheduled_id:
         conn.execute("UPDATE scheduled_calls SET status = 'hoan_thanh' WHERE id = ?", (scheduled_id,))
-    if state.outcome == "khan_cap":
-        return  # Ca Đỏ để người thật lo, máy không tự đặt lịch gọi thêm.
+    if state.outcome in ("khan_cap", "nghi_khan_cap"):
+        return  # Ca Đỏ và Nghi Đỏ để người thật lo, máy không tự đặt lịch gọi thêm.
     x = state.extraction
     if x.symptoms:
         schedule.add_early_callback(conn, patient_id, now)

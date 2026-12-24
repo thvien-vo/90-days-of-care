@@ -8,11 +8,12 @@ from pydantic import BaseModel, ConfigDict, Field
 class Level(StrEnum):
     XANH = "xanh"
     VANG = "vang"
+    NGHI_DO = "nghi_do"  # Mô hình nghi dấu hiệu khẩn, hỏi lại mà chưa rõ. Người trực phải gọi kiểm tra ngay.
     DO = "do"
 
     @property
     def rank(self) -> int:
-        return {"xanh": 0, "vang": 1, "do": 2}[self.value]
+        return {"xanh": 0, "vang": 1, "nghi_do": 2, "do": 3}[self.value]
 
 
 class Reason(StrEnum):
@@ -108,7 +109,7 @@ class CallSymptom(SymptomItem):
 
 class CallRedFlag(RedFlagItem):
     turn_no: int
-    source: str  # luat | mo_hinh
+    source: str  # luat | hoi_lai (mô hình nghi, người bệnh xác nhận)
 
 
 class CallExtraction(Strict):

@@ -176,7 +176,7 @@ class BrokenLLM(MockLLM):
         return out or super().extract(request)
 
 
-@pytest.mark.parametrize("bad", ["không phải json", '{"confidence": 2}', '{"confidence": 0.9, "la": 1}', AdapterError("hết giờ")])
+@pytest.mark.parametrize("bad", ["không phải json", '{"confidence": 2}', '{"confidence": 0.9, "la": 1}'])
 def test_json_sai_thi_thu_lai_1_lan(bad):
     state, llm = new_call(), BrokenLLM([bad, None])
     talk(state, ["Ừ"], llm)
@@ -200,11 +200,101 @@ def test_mo_hinh_bia_bang_chung_thi_bo():
     assert state.extraction.symptoms == []
 
 
-def test_mo_hinh_bao_do_thi_lay_do_du_luat_khong_thay():
-    fake = {"confidence": 0.9, "red_flags": [{"code": "yeu_liet", "quote": "cái tay nó cứ rơi xuống"}]}
+class SuspiciousLLM(MockLLM):
+    """Báo dấu hiệu khẩn khi nghe đúng một câu, các câu khác hiểu bằng từ khóa."""
+
+    def __init__(self, text, *codes, mood=None):
+        self.text, self.codes, self.mood = text, codes, mood
+
+    def extract(self, request):
+        out = json.loads(super().extract(request))
+        if request.utterance == self.text:
+            out["red_flags"] = [{"code": c, "quote": self.text} for c in self.codes]
+            out["mood"] = self.mood and {"value": self.mood, "quote": self.text}
+        return json.dumps(out)
+
+
+VAGUE = "Bà uống đều, mà cái tay nó cứ sao ấy"
+
+
+def suspect(*answers, codes=("yeu_liet",), mood=None):
     state = new_call()
-    assert "115" in talk(state, ["cái tay nó cứ rơi xuống"], BrokenLLM([json.dumps(fake)]))[-1]
-    assert flow.judge(state).level == Level.DO
+    said = talk(state, [*DEMO[:2], VAGUE, *answers], SuspiciousLLM(VAGUE, *codes, mood=mood))
+    return state, said
+
+
+def test_chi_mo_hinh_bao_do_thi_hoi_lai_dung_dau_hieu():
+    state, said = suspect()
+    assert "yếu một bên tay chân" in said[-1] and state.slot == "red_confirm" and not state.finished
+    assert "không muốn sống" in suspect(codes=(), mood="tuyet_vong")[1][-1]
+
+
+@pytest.mark.parametrize("answer", ["Có", "Ừ, yếu lắm", "Tay trái bà nhấc không lên, yếu một bên"])
+def test_xac_nhan_thi_do(answer):
+    state, said = suspect(answer)
+    result = flow.judge(state)
+    assert "115" in said[-1] and state.slot == "red_hold" and result.level == Level.DO
+    assert result.reasons[0].quote and not state.context.suspected_red
+
+
+@pytest.mark.parametrize("answer", ["Không", "Không có đâu cháu", "Đâu có", "Hổng có"])
+def test_noi_ro_la_khong_thi_vang_va_goi_tiep(answer):
+    state, said = suspect(answer)
+    assert "cháu ngoại sắp thi" in said[-1], "quay lại đúng chỗ đang nói dở"
+    assert state.extraction.missed_dose.value is False
+    flow.step(state, "Thi xong rồi", MockLLM(), NOW)
+    while not state.finished:
+        flow.step(state, "Không có gì", MockLLM(), NOW)
+    result = flow.judge(state)
+    assert state.outcome == "hoan_thanh" and result.level == Level.VANG
+    assert "AI nghi dấu hiệu khẩn (yếu liệt), người bệnh nói không có" in [r.text for r in result.reasons]
+
+
+@pytest.mark.parametrize("answer", ["", "Bà cũng không biết nữa", "Hỏi chi vậy", "Không, nhưng mà lâu lâu cũng bị"])
+def test_khong_ro_hoac_im_lang_thi_nghi_do(answer):
+    state, said = suspect(answer)
+    assert state.outcome == "nghi_khan_cap" and "115" in said[-1] and "người trực" in said[-1]
+    assert flow.judge(state).level == Level.NGHI_DO
+
+
+def test_cup_may_khi_dang_hoi_lai_thi_nghi_do():
+    state, _ = suspect()
+    flow.hang_up(state)
+    assert state.outcome == "nghi_khan_cap" and flow.judge(state).level == Level.NGHI_DO
+
+
+def test_nghi_hai_nhom_thi_hoi_lan_luot_va_moi_nhom_mot_lan():
+    state, said = suspect("Không", codes=("dau_nguc", "ngat"))
+    assert "đau ngực" in said[-2] and "ngất" in said[-1]
+    flow.step(state, "Không", MockLLM(), NOW)
+    assert not state.context.suspected_red and "red_check" in state.asked
+    again = "Cái tim nó sao sao ấy"
+    flow.step(state, again, SuspiciousLLM(again, "dau_nguc"), NOW)
+    assert state.slot != "red_confirm"
+
+
+def test_vua_noi_khong_co_ma_mo_hinh_van_bao_thi_khong_hoi_nua():
+    text = "Bà uống đều, không đau ngực"
+    state = new_call()
+    talk(state, [*DEMO[:2], text], SuspiciousLLM(text, "dau_nguc"))
+    assert state.slot != "red_confirm" and flow.judge(state).level == Level.VANG
+
+
+def test_dang_ban_ma_mo_hinh_nghi_thi_hoi_xong_van_hen_lai():
+    text = "Bà đang bận, 3 giờ chiều gọi lại"
+    state = new_call()
+    talk(state, [text, "Không"], SuspiciousLLM(text, "kho_tho"))
+    assert state.outcome == "hen_lai" and state.callback_at.hour == 15
+    assert flow.worth_judging(state) and flow.judge(state).level == Level.VANG
+
+
+def test_mo_hinh_hong_thi_di_tiep_bang_tu_khoa_va_ghi_ro():
+    state, llm = new_call(memory=None, minutes=2), BrokenLLM([AdapterError("hết giờ")])
+    talk(state, ["Ừ", "Đồng ý", "Bà uống đều", "Bình thường cháu ạ", "Không"], llm)
+    result = flow.judge(state)
+    assert llm.calls == 1, "không bắt người bệnh chờ mô hình hỏng thêm lần nào"
+    assert state.outcome == "hoan_thanh" and state.context.keywords_only
+    assert any("chỉ xét bằng từ khóa" in r.text for r in result.reasons)
 
 
 def test_cup_may_giua_chung_thi_vang():

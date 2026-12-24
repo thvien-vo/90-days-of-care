@@ -7,18 +7,20 @@ from datetime import datetime, timedelta
 from pydantic import BaseModel, ValidationError
 
 from app.adapters.base import LLM, AdapterError, ExtractRequest, MemoryRequest
+from app.adapters.llm_mock import MockLLM
 from app.agent import nlu, speech
 from app.agent.keywords import extract_by_keywords
-from app.agent.understand import FIELD_SLOT, NeedHuman, add_keywords, add_red_flags, extract_turn, merge_turn
+from app.agent.understand import FIELD_SLOT, ModelDown, NeedHuman, add_keywords, add_red_flags, extract_turn, merge_turn
 from app.models.extraction import CallExtraction, Level, Mood, RedFlag, TurnExtraction
 from app.schedule.plan import parse_callback_time
 from app.triage import lexicon
-from app.triage.rules import MIN_CONFIDENCE, TriageContext, TriageResult, triage
+from app.triage.rules import MIN_CONFIDENCE, SIGN_GROUP, TriageContext, TriageResult, triage
 from app.triage.text import Status, normalize
 
 MAX_PATIENT_TURNS = 30
 MAX_BLANK = 2
 LONG_CALL_MINUTES = 5
+KEYWORDS = MockLLM()  # Mô hình hỏng thì phần còn lại của cuộc gọi chạy bằng từ khóa.
 REASKABLE = {"meds", "missed_days", "reason", "red_check", "consent", "family"}
 
 
@@ -31,6 +33,15 @@ class KnownMemory(BaseModel):
 class NewMemory(BaseModel):
     text: str
     sentiment: str
+
+
+class Paused(BaseModel):
+    """Câu trả lời đang xử lý dở, tạm dừng để hỏi lại một dấu hiệu khẩn."""
+
+    slot: str
+    question: str
+    text: str
+    turn: TurnExtraction
 
 
 class CallState(BaseModel):
@@ -52,13 +63,17 @@ class CallState(BaseModel):
     extraction: CallExtraction = CallExtraction()
     context: TriageContext = TriageContext()
 
+    confirming: str | None = None  # Nhóm dấu hiệu khẩn đang hỏi lại.
+    confirmed_groups: list[str] = []  # Nhóm đã hỏi rồi thì không hỏi nữa.
+    paused: Paused | None = None
+
     recording_allowed: bool | None = None
     recording_revoked: bool = False
     callback_at: datetime | None = None
     new_memories: list[NewMemory] = []
     memory_asked: bool = False
     family_allowed: bool | None = None
-    outcome: str | None = None  # hoan_thanh | hen_lai | khan_cap | chuyen_nguoi_that | ngat_giua_chung
+    outcome: str | None = None  # hoan_thanh | hen_lai | khan_cap | nghi_khan_cap | chuyen_nguoi_that | ngat_giua_chung
     finished: bool = False
 
     def say(self, template: str, **kw) -> str:
@@ -85,22 +100,39 @@ def step(state: CallState, text: str, llm: LLM, now: datetime) -> str:
         return _red_reply(state)
     if state.slot == "red_hold":
         return _finish(state, "khan_cap", state.say(speech.RED_END))
+    if state.context.keywords_only:
+        llm = KEYWORDS
+    if state.slot == "red_confirm":
+        return _handle_confirm(state, text, llm, now)
     if nlu.is_blank(text):
         return _blank_reply(state)
     state.blanks = 0
 
+    request = ExtractRequest(slot=state.slot, question=state.last_line, utterance=text)
     try:
-        turn = extract_turn(llm, ExtractRequest(slot=state.slot, question=state.last_line, utterance=text))
+        try:
+            turn = extract_turn(llm, request)
+        except ModelDown:
+            state.context.keywords_only = True
+            llm = KEYWORDS
+            turn = extract_turn(llm, request)
         turn = add_keywords(turn, state.slot, text)
     except NeedHuman:
         _merge_keywords(state, text)  # Mô hình hỏng vẫn giữ điều từ khóa nghe ra, để điều dưỡng có thông tin.
         state.context.handoff = True
         return _finish(state, "chuyen_nguoi_that", state.say(speech.CLOSE_HANDOFF))
-    merge_turn(state.extraction, turn, state.turn_no, "mo_hinh")
+    turn, signs = _split_signs(turn)
+    merge_turn(state.extraction, turn, state.turn_no, "luat")
     _update_confidence(state, turn)
-    if turn.red_flags or (turn.mood and turn.mood.value == Mood.TUYET_VONG):
-        return _red_reply(state)
+    _note_suspicions(state, signs, text)
+    if state.context.suspected_red:
+        state.paused = Paused(slot=state.slot, question=state.last_line, text=text, turn=turn)
+        return _ask_confirm(state)
+    return _proceed(state, turn, text, llm, now)
 
+
+def _proceed(state: CallState, turn: TurnExtraction, text: str, llm: LLM, now: datetime) -> str:
+    """Đã hiểu câu trả lời và không có dấu hiệu khẩn: ghi lại rồi hỏi câu tiếp."""
     if state.context.body_unclear is None and not turn.symptoms and lexicon.unexplained_body(text):
         state.context.body_unclear = (text, state.turn_no)
 
@@ -128,7 +160,7 @@ def hang_up(state: CallState) -> None:
         return
     red = state.slot == "red_hold"
     state.finished = True
-    state.outcome = "khan_cap" if red else "ngat_giua_chung"
+    state.outcome = "khan_cap" if red else "nghi_khan_cap" if state.context.suspected_red else "ngat_giua_chung"
     if not red and "health" not in state.asked and not state.extraction.symptoms:
         state.context.incomplete = True
 
@@ -144,7 +176,7 @@ def worth_judging(state: CallState) -> bool:
     if state.outcome != "hen_lai":
         return True
     x, c = state.extraction, state.context
-    return bool(x.symptoms or x.red_flags or c.asked_to_change_medication or c.resolved_red or (x.missed_dose and x.missed_dose.value))
+    return bool(c.denied_red or x.symptoms or x.red_flags or c.asked_to_change_medication or c.resolved_red or (x.missed_dose and x.missed_dose.value))
 
 
 # --- Dấu hiệu Đỏ ---
@@ -154,6 +186,7 @@ def _check_red_by_rules(state: CallState, text: str) -> bool:
     add_red_flags(state.extraction, [(f.key, f.quote) for f in found if f.status == Status.CO], state.turn_no, "luat")
     state.context.resolved_red += [(f.key, f.quote) for f in found if f.status == Status.DA_HET]
     if any(f.status == Status.CO for f in found):
+        state.context.suspected_red = []  # Đã chắc là Đỏ.
         return True
     if state.slot == "red_check" and not any(f.status == Status.DA_HET for f in found):
         if nlu.yes_no(text) is True and not _denies(text):
@@ -166,6 +199,63 @@ def _denies(text: str) -> bool:
     """"Có chóng mặt thôi, không đau": có trả lời khác nhưng vẫn phủ nhận dấu hiệu được hỏi."""
     others = lexicon.symptoms(text)
     return bool(others) and bool(re.search(r"\b(thôi|chỉ|không)\b", normalize(text)))
+
+
+def _split_signs(turn: TurnExtraction) -> tuple[TurnExtraction, list[tuple[RedFlag, str]]]:
+    """Từ khóa đã báo Đỏ thì không tới đây, nên dấu hiệu khẩn còn lại đều chỉ do mô hình báo. Tách ra để hỏi lại."""
+    signs = [(f.code, f.quote) for f in turn.red_flags]
+    changes: dict = {"red_flags": []}
+    if turn.mood and turn.mood.value == Mood.TUYET_VONG:
+        if RedFlag.TUYET_VONG not in (code for code, _ in signs):
+            signs.append((RedFlag.TUYET_VONG, turn.mood.quote))
+        changes["mood"] = turn.mood.model_copy(update={"value": Mood.BUON})
+    return turn.model_copy(update=changes), signs
+
+
+def _note_suspicions(state: CallState, signs: list[tuple[RedFlag, str]], text: str) -> None:
+    c = state.context
+    said = {f.key: f.status for f in lexicon.scan(text) if f.group == "do"}
+    for code, quote in signs:
+        group, item = SIGN_GROUP[code], (code, quote, state.turn_no)
+        if said.get(code) == Status.DA_HET:
+            continue  # Đã ghi ở resolved_red.
+        just_denied = said.get(code) == Status.KHONG or (state.slot == "red_check" and group == "tim_phoi" and nlu.yes_no(text) is False)
+        if just_denied or group in state.confirmed_groups:
+            if code not in (d[0] for d in c.denied_red):
+                c.denied_red.append(item)
+        else:
+            c.suspected_red.append(item)
+
+
+def _ask_confirm(state: CallState) -> str:
+    state.confirming = SIGN_GROUP[state.context.suspected_red[0][0]]
+    state.confirmed_groups.append(state.confirming)
+    return _speak(state, "red_confirm", state.say(speech.RED_CONFIRM[state.confirming]))
+
+
+def _handle_confirm(state: CallState, text: str, llm: LLM, now: datetime) -> str:
+    """Xác nhận thì Đỏ. Nói rõ là không thì Vàng. Không rõ hoặc im lặng thì Nghi Đỏ, báo người trực gọi ngay."""
+    c = state.context
+    asked = [s for s in c.suspected_red if SIGN_GROUP[s[0]] == state.confirming]
+    answer = nlu.confirms_sign(text)
+    if answer is None:
+        return _finish(state, "nghi_khan_cap", state.say(speech.RED_SUSPECT))
+    _merge_keywords(state, text)
+    if answer:
+        for code, quote, turn_no in asked:
+            add_red_flags(state.extraction, [(code, quote)], turn_no, "hoi_lai")
+        c.suspected_red = []
+        return _red_reply(state)
+
+    c.suspected_red = [s for s in c.suspected_red if s not in asked]
+    c.denied_red += asked
+    if state.confirming == "tim_phoi":
+        state.asked.append("red_check")  # Vừa hỏi đúng câu này rồi.
+    if c.suspected_red:
+        return _ask_confirm(state)
+    paused, state.paused, state.confirming = state.paused, None, None
+    state.slot, state.last_line = paused.slot, paused.question
+    return _proceed(state, paused.turn, paused.text, llm, now)
 
 
 def _merge_keywords(state: CallState, text: str) -> None:

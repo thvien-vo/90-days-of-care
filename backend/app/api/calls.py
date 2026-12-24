@@ -63,6 +63,7 @@ def call_view(conn: sqlite3.Connection, call_id: int, now: datetime) -> dict:
         "emergency": bool(turns) and any(t["slot"] == "red_hold" for t in turns),
         "family_message": family_message(conn, call_id),
         "unwell": _is_unwell(call["session"]),
+        "keywords_only": bool(json.loads(call["session"]).get("context", {}).get("keywords_only")),
         "providers": json.loads(call["providers"]),
         "turns": [
             {

@@ -12,7 +12,7 @@ STAFF = ["Điều dưỡng Lan", "Điều dưỡng Minh", "Dược sĩ Hà"]  # 
 
 
 def sort_queue(items: list[dict]) -> list[dict]:
-    """Đỏ, rồi Vàng, rồi Xanh. Cùng mức thì ai chờ lâu hơn lên trước."""
+    """Đỏ, Nghi Đỏ, Vàng, rồi Xanh. Cùng mức thì ai chờ lâu hơn lên trước."""
     return sorted(items, key=lambda i: (-Level(i["level"]).rank, i["since"], i["patient_id"]))
 
 
@@ -63,7 +63,7 @@ def _summary(conn: sqlite3.Connection, alerts: list[sqlite3.Row]) -> dict:
     ).fetchone()
     return {
         "level": level.value, "since": min(a["created_at"] for a in same_level), "alert_ids": [a["id"] for a in alerts],
-        "red_unseen": [a["id"] for a in alerts if a["level"] == Level.DO and a["seen_at"] is None],
+        "urgent_unseen": [a["id"] for a in alerts if a["level"] in (Level.DO, Level.NGHI_DO) and a["seen_at"] is None],
         "seen": next(({"by": a["seen_by"], "at": a["seen_at"]} for a in reversed(alerts) if a["seen_at"]), None),
         "reasons": reasons, "changed": dict(changed) if changed else None, "in_call": in_call is not None,
     }

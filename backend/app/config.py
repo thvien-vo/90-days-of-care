@@ -60,7 +60,7 @@ def get_settings() -> Settings:
         openai_base_url=env("OPENAI_BASE_URL"),
         openai_api_key=env("OPENAI_API_KEY"),
         openai_model=env("OPENAI_MODEL"),
-        openai_timeout=float(env("OPENAI_TIMEOUT_SECONDS", "20")),
+        openai_timeout=float(env("OPENAI_TIMEOUT_SECONDS", "4")),
         openai_json_mode=env("OPENAI_JSON_MODE", "json_object"),
         data_dir=Path(env("DATA_DIR", str(REPO_ROOT / "backend" / "data"))),
     )

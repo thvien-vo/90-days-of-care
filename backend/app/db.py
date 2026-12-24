@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS patients (
   id INTEGER PRIMARY KEY,
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS calls (
   started_at TEXT NOT NULL,
   ended_at TEXT,
   outcome TEXT,
-  level TEXT CHECK (level IN ('xanh', 'vang', 'do')),
+  level TEXT CHECK (level IN ('xanh', 'vang', 'nghi_do', 'do')),
   reasons TEXT NOT NULL DEFAULT '[]',
   recording_allowed INTEGER,
   session TEXT NOT NULL,
@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS alerts (
   id INTEGER PRIMARY KEY,
   patient_id INTEGER NOT NULL REFERENCES patients(id),
   call_id INTEGER REFERENCES calls(id),
-  level TEXT NOT NULL CHECK (level IN ('xanh', 'vang', 'do')),
+  level TEXT NOT NULL CHECK (level IN ('xanh', 'vang', 'nghi_do', 'do')),
   reasons TEXT NOT NULL,
   created_at TEXT NOT NULL,
   seen_at TEXT,

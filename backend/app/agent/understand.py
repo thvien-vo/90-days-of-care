@@ -18,7 +18,11 @@ FIELD_SLOT = {
 
 
 class NeedHuman(Exception):
-    """Mô hình lỗi hoặc trả sai schema hai lần: chuyển người thật."""
+    """Mô hình trả sai schema hai lần: chuyển người thật."""
+
+
+class ModelDown(Exception):
+    """Mô hình hỏng hoặc quá chậm: cuộc gọi đi tiếp bằng từ khóa."""
 
 
 def extract_turn(llm: LLM, request: ExtractRequest) -> TurnExtraction:
@@ -26,7 +30,9 @@ def extract_turn(llm: LLM, request: ExtractRequest) -> TurnExtraction:
     for _ in range(MAX_ATTEMPTS):
         try:
             return drop_unsupported(TurnExtraction.model_validate_json(llm.extract(request)), request.utterance)
-        except (ValidationError, AdapterError) as e:
+        except AdapterError as e:  # Không thử lại: người bệnh đang chờ máy.
+            raise ModelDown(str(e)) from e
+        except ValidationError as e:
             error = e
     raise NeedHuman(str(error)) from error
 

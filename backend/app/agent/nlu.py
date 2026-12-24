@@ -2,7 +2,8 @@
 
 import re
 
-from app.triage.text import normalize
+from app.triage import lexicon
+from app.triage.text import Status, normalize
 
 _LEAD = r"^(?:(?:dạ|ờ|ừm|à|ừ|ừa|vâng|thì|thôi|cháu|con|ơi|bà|ông|tui|tôi|này|,|cũng)\s*,?\s*)*"
 _NO = re.compile(
@@ -25,6 +26,30 @@ def yes_no(text: str) -> bool | None:
     if _NO.match(t):
         return False
     if _YES.match(t) or _ONLY_YES.match(t):
+        return True
+    return None
+
+
+_ECHO_YES = re.compile(r"\b(đau|tức|nặng|khó|ngộp|yếu|tê|ngất|xỉu)( [^ ,]+){0,2} (lắm|quá|dữ|ghê|thật|thiệt)\b|\b(đúng|chính) (rồi|vậy|thế|là)\b")
+_BUT = re.compile(r"\b(nhưng|có điều|được cái|chỉ có)\b")
+_NOT_SURE = re.compile(r"\b(không|chưa|chẳng|chả) (biết|rõ|chắc|nhớ|hiểu|để ý)\b|\b(hình như|có khi|không hẳn|không thường|lâu lâu|thỉnh thoảng|đôi khi|đôi lúc)\b")
+
+
+def confirms_sign(text: str) -> bool | None:
+    """Trả lời câu hỏi lại dấu hiệu khẩn. Chỉ True hoặc False khi nói rõ, còn ngờ thì None."""
+    t = normalize(text)
+    signs = [f.status for f in lexicon.scan(text) if f.group == "do"]
+    if Status.CO in signs:
+        return True
+    answer = yes_no(text)
+    denied = answer is False or bool(signs)
+    if answer is True:
+        return None if signs else True
+    if denied:
+        if _NOT_SURE.search(t) or (_BUT.search(t) and not lexicon.symptoms(text)):
+            return None
+        return False
+    if _ECHO_YES.search(t) and not re.search(r"\b(không|chẳng|chả|chưa|đâu)\b", t):
         return True
     return None
 

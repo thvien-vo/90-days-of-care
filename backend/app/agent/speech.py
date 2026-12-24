@@ -40,6 +40,14 @@ CHEER = "Lát nữa {p} gọi người nhà nói chuyện cho đỡ buồn nhé.
 
 RED = "{P} ngồi nghỉ, gọi 115 ngay hoặc nhờ người bên cạnh giúp ạ. Cháu đang báo người trực."
 RED_DESPAIR = "Cháu lo cho {p} lắm, {p} đừng ở một mình, gọi người nhà lại gần hoặc gọi 115 ngay ạ. Cháu đang báo người trực."
+# Chỉ mô hình nghi dấu hiệu khẩn thì hỏi lại đúng nhóm dấu hiệu đó.
+RED_CONFIRM = {
+    "tim_phoi": "Cháu hỏi kỹ một chút ạ. {P} có thấy đau ngực hay khó thở không ạ?",
+    "ngat": "Cháu hỏi kỹ một chút ạ. {P} có bị ngất hay xỉu không ạ?",
+    "than_kinh": "Cháu hỏi kỹ một chút ạ. {P} có bị yếu một bên tay chân hay khó nói không ạ?",
+    "tuyet_vong": "Cháu hỏi thật {p} ạ. {P} có lúc nào không muốn sống nữa không ạ?",
+}
+RED_SUSPECT = "Cháu nhờ người trực gọi lại kiểm tra cho {p} ngay. {P} thấy khó chịu thì gọi 115 liền ạ."
 RED_END = "{P} gọi 115 hoặc nhờ người bên cạnh ngay nhé. Cháu đã báo người trực rồi ạ."
 
 FAMILY_MESSAGE = "Cháu là trợ lý AI của bệnh viện. {P} {name} đồng ý cho cháu báo người nhà: {story}. Điều dưỡng sẽ gọi lại cho {p}. Người nhà gọi hỏi thăm {p} nhé."

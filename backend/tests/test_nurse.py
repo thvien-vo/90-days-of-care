@@ -145,15 +145,15 @@ def test_chi_tiet_nguoi_benh(client):
 def test_ca_do_phai_co_nguoi_bam_da_nhan(client):
     alarm(client, 2)
     item = waiting(client)[0]
-    assert item["red_unseen"] and item["seen"] is None
-    body = {"staff": LAN, "alert_ids": item["red_unseen"]}
+    assert item["urgent_unseen"] and item["seen"] is None
+    body = {"staff": LAN, "alert_ids": item["urgent_unseen"]}
     assert client.post("/api/patients/2/seen", json=body).status_code == 200
     item = waiting(client)[0]
-    assert item["red_unseen"] == [] and item["seen"]["by"] == LAN
+    assert item["urgent_unseen"] == [] and item["seen"]["by"] == LAN
     assert item["level"] == "do"  # Nhận rồi vẫn phải gọi, không tự biến mất.
     assert client.post("/api/patients/2/seen", json=body).status_code == 409
 
 
 def test_ca_vang_khong_keu_chuong(client):
     talk(client, DEMO_LINES)
-    assert waiting(client)[0]["red_unseen"] == []
+    assert waiting(client)[0]["urgent_unseen"] == []
