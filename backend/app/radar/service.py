@@ -30,6 +30,10 @@ def seed_cohort(conn: sqlite3.Connection) -> None:
             insert(conn, "radar_events", person_id=person_id, symptom=symptom)
 
 
+def add_person(conn: sqlite3.Connection, patient_id: int, drug: str) -> None:
+    insert(conn, "radar_people", patient_id=patient_id, drug=drug)
+
+
 def record_call(conn: sqlite3.Connection, patient_id: int, call_id: int, x: CallExtraction) -> None:
     """Cộng triệu chứng của cuộc gọi vừa xong. Người này đã có triệu chứng đó thì không cộng nữa."""
     person = conn.execute("SELECT id FROM radar_people WHERE patient_id = ?", (patient_id,)).fetchone()

@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import db
 from app.adapters.factory import build_adapters
-from app.api import calls, demo, nurse, radar, sim
+from app.api import calls, demo, intake, nurse, radar, rehearsal, sim
 from app.config import REPO_ROOT, get_settings
 from app.seed import seed
 from app.triage.lexicon import RULES_STATUS
@@ -22,6 +22,7 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     app.state.settings = settings
     app.state.adapters = build_adapters(settings)
+    db.set_aside_old(settings.db_path)
     conn = db.connect(settings.db_path)
     try:
         db.create_tables(conn)
@@ -37,6 +38,8 @@ app.include_router(calls.router)
 app.include_router(nurse.router)
 app.include_router(radar.router)
 app.include_router(sim.router)
+app.include_router(intake.router)
+app.include_router(rehearsal.router)
 app.include_router(demo.router)
 
 
@@ -49,6 +52,7 @@ def info():
         "stt": {"name": a.stt.name, "in_browser": a.stt.runs_in_browser},
         "tts": {"name": a.tts.name, "in_browser": a.tts.runs_in_browser},
         "llm": {"name": a.llm.name, "model": a.llm.model},
+        "ocr": {"name": a.ocr.name},
     }
 
 
