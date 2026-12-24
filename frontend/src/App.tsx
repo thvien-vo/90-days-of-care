@@ -3,10 +3,12 @@ import { request, type Info } from "./lib/api";
 import { useRoute } from "./lib/useRoute";
 import { DieuDuong } from "./pages/DieuDuong";
 import { GoiDien } from "./pages/GoiDien";
+import { KiemThu } from "./pages/KiemThu";
 
 const PAGES = [
   { id: "goi-dien", label: "Gọi điện" },
   { id: "dieu-duong", label: "Điều dưỡng" },
+  { id: "kiem-thu", label: "Kiểm thử" },
 ];
 
 export function App() {
@@ -41,6 +43,7 @@ export function App() {
         )}
         {info && page === "goi-dien" && <GoiDien key={params.get("bn")} info={info} patientId={Number(params.get("bn")) || null} />}
         {info && page === "dieu-duong" && <DieuDuong patientId={Number(params.get("bn")) || null} />}
+        {info && page === "kiem-thu" && <KiemThu />}
       </main>
       {info && (
         <footer>

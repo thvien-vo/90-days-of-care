@@ -167,3 +167,17 @@ q { quotes: "“" "”"; }
 @media (max-width: 600px) {
   .days { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }
+
+/* Bảng số liệu, dùng ở KiemThu và Radar */
+.table-wrap { overflow-x: auto; margin: 16px 0 28px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+thead th { color: var(--navy); border-bottom: 2px solid var(--navy); }
+tbody th { font-weight: 400; }
+.big { font-size: 23px; font-weight: 700; color: var(--navy); }
+.pass, .fail { padding: 3px 12px; border-radius: 99px; white-space: nowrap; }
+.pass { background: #d8f2e4; }
+.fail { background: #fcdcd7; }
+.run-info { margin-top: 14px; }
+.groups { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 8px 0 28px; }
+code { background: var(--wash); padding: 2px 6px; border-radius: 5px; }
