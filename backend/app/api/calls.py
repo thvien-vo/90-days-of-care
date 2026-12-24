@@ -61,6 +61,7 @@ def call_view(conn: sqlite3.Connection, call_id: int, now: datetime) -> dict:
         "elapsed_ms": max(0, int(elapsed)),
         "turn_no": turns[-1]["turn_no"] if turns else 0,
         "emergency": bool(turns) and any(t["slot"] == "red_hold" for t in turns),
+        "unwell": _is_unwell(call["session"]),
         "providers": json.loads(call["providers"]),
         "turns": [
             {
@@ -70,6 +71,12 @@ def call_view(conn: sqlite3.Connection, call_id: int, now: datetime) -> dict:
             for t in turns
         ],
     }
+
+
+def _is_unwell(session: str) -> bool:
+    """Đã kể triệu chứng hoặc dấu hiệu khẩn, để màn hình đổi nét mặt."""
+    x = json.loads(session).get("extraction") or {}
+    return bool(x.get("symptoms") or x.get("red_flags"))
 
 
 @router.get("/patients")

@@ -57,8 +57,9 @@ def unknown_api(path: str):
     raise HTTPException(404, "Không có địa chỉ này")
 
 
-if (DIST / "assets").is_dir():
-    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+for folder in ("assets", "hinh"):
+    if (DIST / folder).is_dir():
+        app.mount(f"/{folder}", StaticFiles(directory=DIST / folder), name=folder)
 
 
 @app.get("/", include_in_schema=False)
