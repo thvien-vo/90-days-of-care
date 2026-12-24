@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { request, type Info } from "./lib/api";
 import { useRoute } from "./lib/useRoute";
+import { DieuDuong } from "./pages/DieuDuong";
 import { GoiDien } from "./pages/GoiDien";
 
-const PAGES = [{ id: "goi-dien", label: "Gọi điện" }];
+const PAGES = [
+  { id: "goi-dien", label: "Gọi điện" },
+  { id: "dieu-duong", label: "Điều dưỡng" },
+];
 
 export function App() {
   const { page, params } = useRoute();
@@ -36,6 +40,7 @@ export function App() {
           </p>
         )}
         {info && page === "goi-dien" && <GoiDien key={params.get("bn")} info={info} patientId={Number(params.get("bn")) || null} />}
+        {info && page === "dieu-duong" && <DieuDuong patientId={Number(params.get("bn")) || null} />}
       </main>
       {info && (
         <footer>

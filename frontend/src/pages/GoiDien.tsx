@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { callApi, request, type Call, type Info, type PatientSummary } from "../lib/api";
 import { CallController, type Phase } from "../lib/callController";
+import { capital, clock } from "../lib/format";
 import { createRecorder } from "../lib/recorder";
 import { chromeEars, chromeMouth } from "../lib/voice";
 
@@ -223,6 +224,3 @@ function recordingText(call: Call, recording: boolean, phase: Phase) {
   if (!call.recording_allowed) return "Không ghi âm, theo ý người bệnh";
   return phase === "da_xong" ? "Đã dừng ghi âm" : "Được phép ghi âm";
 }
-
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const clock = (iso: string) => iso.slice(11, 16);

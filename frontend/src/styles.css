@@ -100,3 +100,70 @@ footer { display: flex; justify-content: space-between; gap: 8px 32px; flex-wrap
   .call-page { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .phone { order: -1; position: static; padding: 20px; }
 }
+
+/* Điều dưỡng */
+.page-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+.staff { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.level { display: inline-flex; align-items: center; gap: 8px; padding: 2px 12px 2px 9px; border-radius: 99px; color: var(--ink); white-space: nowrap; }
+.level::before { content: ""; width: 12px; height: 12px; border-radius: 50%; }
+.level-do { background: #fcdcd7; }
+.level-do::before { background: var(--red); }
+.level-vang { background: #ffe9d1; }
+.level-vang::before { background: var(--orange); }
+.level-xanh { background: #d8f2e4; }
+.level-xanh::before { background: var(--green); }
+.nurse-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.queue { display: grid; gap: 28px; }
+.queue > ol { display: grid; gap: 14px; }
+.waiting { border: 2px solid var(--line); border-left-width: 10px; border-radius: var(--radius); padding: 14px 18px; display: grid; gap: 10px; }
+.waiting-do { border-color: var(--red); }
+.waiting-vang { border-left-color: var(--orange); }
+.waiting-xanh { border-left-color: var(--green); }
+.waiting[data-selected="true"] { background: var(--wash); }
+.waiting-head { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+.waiting-head a { font-size: 21px; }
+.waited { margin-left: auto; color: var(--navy); }
+.reasons { display: grid; gap: 10px; }
+.reasons li { display: grid; gap: 4px; justify-items: start; }
+q { quotes: "“" "”"; }
+.no-audio, .changed, small { font-size: 15px; }
+.play { min-height: 38px; padding: 4px 14px; background: var(--cyan); border-color: var(--cyan); color: var(--ink); font-size: 16px; }
+.play:hover:not(:disabled) { background: #6cdcf8; }
+.quiet-list { margin-top: 8px; }
+.quiet-list li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.quiet-list a[aria-current] { background: var(--wash); outline: 6px solid var(--wash); border-radius: 2px; }
+.detail { display: grid; gap: 28px; border-left: 1px solid var(--line); padding-left: 40px; }
+.detail-empty { border-left: 1px solid var(--line); padding-left: 40px; min-height: 200px; }
+.actions { display: grid; gap: 14px; background: var(--wash); padding: 18px; border-radius: var(--radius); }
+.actions label { display: grid; gap: 4px; font-weight: 600; }
+.actions input, .actions textarea { width: 100%; font-weight: 400; }
+.row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.grow { flex: 1 1 160px; }
+.primary { background: var(--navy); color: #fff; }
+.primary:hover:not(:disabled) { background: #35468f; }
+.primary:disabled { background: #fff; color: var(--navy); }
+.days { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 5px; margin: 12px 0; }
+.day { display: grid; place-items: center; min-height: 30px; border-radius: 6px; font-size: 14px; border: 2px solid transparent; }
+.day-hoan_thanh { background: #cfe9fb; }
+.day-lo { background: #fcdcd7; border-color: var(--red); font-weight: 700; }
+.day-hen_lai { background: #ffe9d1; border: 2px dashed var(--navy); }
+.day-cho_goi, .day-dang_goi { border-color: var(--navy); }
+.day-revisit { background: var(--navy); color: #fff; font-weight: 700; }
+.day[aria-current] { outline: 3px solid var(--orange); font-weight: 700; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
+.legend li { display: flex; align-items: center; gap: 7px; }
+.legend .day { width: 22px; min-height: 22px; }
+.memories li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.memories small, .actions-log small { display: block; }
+.actions-log li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.call-item { border-bottom: 1px solid var(--line); padding: 10px 0; }
+.call-item summary { cursor: pointer; font-weight: 600; color: var(--navy); }
+.call-item ol { display: grid; gap: 8px; margin-top: 10px; }
+
+@media (max-width: 1000px) {
+  .nurse-page { grid-template-columns: minmax(0, 1fr); }
+  .detail, .detail-empty { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 24px; }
+}
+@media (max-width: 600px) {
+  .days { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
