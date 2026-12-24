@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
-import { Blister } from "../components/Blister";
-import { Bubble } from "../components/Bubble";
-import { Icon } from "../components/Icon";
+import { useCallback, useEffect, useState } from "react";
+import { Avatar } from "../components/Avatar";
+import { Calendar } from "../components/Calendar";
 import { LevelBadge } from "../components/LevelBadge";
+import { PageHead } from "../components/PageHead";
+import { Failed, Skeleton } from "../components/States";
+import { Talk } from "../components/Talk";
 import { request, send, type Level } from "../lib/api";
-import { clock, dateTime } from "../lib/format";
+import { capital, clock, dateTime, fullTime } from "../lib/format";
 import type { PatientDetail } from "../lib/nurse";
+import { toastError } from "../lib/toast";
+import { Counts } from "./HoSo";
 
 type Scheduled = PatientDetail["schedule"][number] & { remind_revisit: number };
 type Choice = "uong_deu" | "quen" | "chong_mat" | "ban" | "khong_nghe";
@@ -31,79 +35,92 @@ const CHOICES: { id: Choice; label: string }[] = [
   { id: "khong_nghe", label: "Không ai nghe" },
 ];
 
+/** Tua lịch của một người bệnh bằng đồng hồ giả, để thấy luật lịch gọi chạy trọn 90 ngày. */
 export function TuaNhanh() {
   const [data, setData] = useState<Rehearsal | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError("");
     request<Rehearsal>("/rehearsal").then(setData, (e: Error) => setError(e.message));
   }, []);
+  useEffect(load, [load]);
 
   async function act(path: string, body: unknown = {}) {
     setBusy(true);
     try {
       setData(await send<Rehearsal>(`/rehearsal/${path}`, body));
-      setError("");
     } catch (e) {
-      setError((e as Error).message);
+      toastError(e);
     } finally {
       setBusy(false);
     }
   }
-  if (!data) return error ? <p className="notice notice-red" role="alert">{error}</p> : <p>Đang tải lịch.</p>;
+  if (!data)
+    return (
+      <>
+        <PageHead title="Lịch 90 ngày" />
+        {error ? <Failed message={error} onRetry={load} /> : <Skeleton kind="page" rows={2} />}
+      </>
+    );
   const next = data.schedule.find((s) => s.status === "cho_goi");
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Tua 90 ngày của {data.patient}</h1>
-          <p>Đồng hồ giả, lời người bệnh soạn sẵn. Luật lịch gọi là luật thật của phần mềm.</p>
-        </div>
-        <button disabled={busy} onClick={() => void act("reset")}>
-          Tua lại từ đầu
-        </button>
-      </div>
-      {error && <p className="notice notice-red" role="alert">{error}</p>}
-      <div className="rehearsal">
-        <section className="control">
-          <div className="card day-card" data-ringing={data.ringing ? true : undefined}>
-            <header>
-              <strong className="day-number">Ngày {data.day}</strong>
-              <span className="plate">{data.finished ? "Tái khám" : dateTime(data.now)}</span>
-            </header>
-            <div className="day-body" aria-live="polite">
-              {data.ringing ? (
-                <Ringing call={data.ringing} busy={busy} onPick={(choice) => void act("answer", { choice })} />
-              ) : (
-                <>
-                  <h2>{data.finished ? "Hôm nay bà đi tái khám" : next ? `Cuộc tới: ngày ${next.day}, ${clock(next.at)}` : "Hết cuộc gọi, chờ tái khám"}</h2>
-                  {!data.finished && (
-                    <div className="row">
-                      <button className="primary" disabled={busy} onClick={() => void act("forward", { to_next_call: true })}>
-                        {next ? "Tới cuộc kế tiếp" : "Tới ngày tái khám"}
-                      </button>
-                      <button disabled={busy} onClick={() => void act("forward")}>
-                        Sang ngày sau
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
+      <PageHead title="Lịch 90 ngày" />
+      <div className="prof">
+        <header>
+          <Avatar id={1} name={data.patient} size={132} ring="chua" />
+          <div className="prof-text">
+            <div className="t">
+              <h1>{capital(data.patient)}</h1>
+              <div className="acts">
+                <button className="pri" disabled={busy || data.finished || data.ringing !== null} onClick={() => void act("forward", { to_next_call: true })}>
+                  {next || data.finished ? "Tới cuộc kế tiếp" : "Tới ngày tái khám"}
+                </button>
+                <button disabled={busy || data.finished || data.ringing !== null} onClick={() => void act("forward")}>
+                  Sang ngày sau
+                </button>
+                <button disabled={busy} onClick={() => void act("reset")}>
+                  Tua lại từ đầu
+                </button>
+              </div>
             </div>
+            <Counts schedule={data.schedule} />
+            <p>
+              <b>
+                Ngày {data.day} trên 90, {dateTime(data.now)}
+              </b>
+              <br />
+              Các cuộc đã gọi cộng lại {data.minutes_done} phút theo lịch. Lỡ liên tiếp: {data.missed_in_row}.
+              <br />
+              Đồng hồ giả và lời người bệnh soạn sẵn. Luật lịch gọi là luật thật của phần mềm.
+            </p>
           </div>
-          {data.last && <Last last={data.last} missed={data.missed_in_row} />}
-        </section>
-        <section className="calendar">
-          <Blister schedule={data.schedule} today={data.day} />
-          <p>
-            Đã gọi xong <strong>{data.calls_done} cuộc</strong>, <strong>{data.minutes_done} phút</strong> theo lịch. Lỡ liên tiếp: <strong>{data.missed_in_row}</strong>.
-          </p>
-          <h2>Báo cho điều dưỡng</h2>
-          {data.alerts.length === 0 && <p>Chưa có báo động nào.</p>}
-          <ul className="quiet-list">
+        </header>
+        <div className="tape" aria-live="polite">
+          {data.ringing ? (
+            <Ringing call={data.ringing} busy={busy} onPick={(choice) => void act("answer", { choice })} />
+          ) : (
+            <>
+              {data.last && <Last last={data.last} missed={data.missed_in_row} name={data.patient} />}
+              <p>
+                {data.finished ? <b>Hôm nay bà đi tái khám.</b> : next ? <>Cuộc tới: <b>ngày {next.day}, {clock(next.at)}</b></> : "Hết cuộc gọi, chờ ngày tái khám."}
+              </p>
+            </>
+          )}
+        </div>
+        <Calendar schedule={data.schedule} today={data.day} />
+        <section className="tape-alerts">
+          <h2>Đã báo điều dưỡng</h2>
+          {!data.alerts.length && <p>Chưa có lần nào. Lỡ 3 cuộc liên tiếp hoặc kể triệu chứng mới thì sẽ báo.</p>}
+          <ul className="lines">
             {data.alerts.map((a, i) => (
               <li key={i}>
-                <LevelBadge level={a.level} /> <strong>{a.reasons.join(", ")}</strong> <span>{dateTime(a.at)}</span>
+                <div>
+                  <b>{a.reasons.join(", ")}</b>
+                  <small title={fullTime(a.at)}>{dateTime(a.at)}</small>
+                </div>
+                <LevelBadge level={a.level} />
               </li>
             ))}
           </ul>
@@ -116,11 +133,10 @@ export function TuaNhanh() {
 function Ringing({ call, busy, onPick }: { call: Scheduled; busy: boolean; onPick: (c: Choice) => void }) {
   return (
     <>
-      <h2>
-        <Icon name="phone" size={34} /> Đang gọi bà, {call.minutes} phút
-      </h2>
-      <p>{call.remind_revisit ? "Cuộc này nhắc lịch tái khám. " : ""}Chọn chuyện xảy ra:</p>
-      <div className="choices">
+      <p>
+        <b>AI đang gọi bà, {call.minutes} phút.</b> {call.remind_revisit ? "Cuộc này nhắc lịch tái khám. " : ""}Chọn chuyện xảy ra:
+      </p>
+      <div className="acts">
         {CHOICES.map((c) => (
           <button key={c.id} disabled={busy} onClick={() => onPick(c.id)}>
             {c.label}
@@ -131,32 +147,25 @@ function Ringing({ call, busy, onPick }: { call: Scheduled; busy: boolean; onPic
   );
 }
 
-function Last({ last, missed }: { last: NonNullable<Rehearsal["last"]>; missed: number }) {
+function Last({ last, missed, name }: { last: NonNullable<Rehearsal["last"]>; missed: number; name: string }) {
   const booked = last.added[0];
   return (
-    <section className="last">
-      <h2>Vừa xong</h2>
-      <p className={`notice ${last.alerted ? "notice-red" : "notice-ok"}`} role="status">
+    <>
+      <p>
+        <b>Cuộc ngày {last.day}: {CHOICES.find((c) => c.id === last.choice)?.label.toLowerCase()}.</b>{" "}
         {last.choice === "khong_nghe" && `Lỡ ${missed} cuộc liên tiếp. `}
         {last.choice === "ban" && booked && `Hẹn gọi lại lúc ${dateTime(booked.at)}, không tính là lỡ. `}
         {last.choice !== "ban" && booked && `Thêm cuộc gọi lại ngày ${booked.day}. `}
-        {last.alerted ? "Đã báo điều dưỡng." : "Không cần báo điều dưỡng."}
+        {last.alerted ? <b className="bad">Đã báo điều dưỡng.</b> : "Không cần báo điều dưỡng."}
       </p>
       {last.lines.length > 0 && (
         <details className="fold">
-          <summary>Đọc lời thoại</summary>
-          <ol className="last-talk">
-            {last.lines.map(([who, text], i) => (
-              <li key={i}>
-                <Bubble from={who}>
-                  <span className="sr-only">{who === "ai" ? "AI" : "Bà"}: </span>
-                  {text}
-                </Bubble>
-              </li>
-            ))}
-          </ol>
+          <summary>
+            <b>Đọc lời thoại</b>
+          </summary>
+          <Talk lines={last.lines.map(([speaker, text], i) => ({ turn_no: i, speaker, text }))} name={name} />
         </details>
       )}
-    </section>
+    </>
   );
 }
