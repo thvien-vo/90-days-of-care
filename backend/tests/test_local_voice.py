@@ -89,3 +89,18 @@ def test_ban_gia_lap_khong_co_tieng(client):
 ])
 def test_loc_cau_whisper_hay_bia(text, made_up):
     assert bool(_MADE_UP.search(text)) is made_up
+
+
+def test_doc_wav_moi_tan_so_ve_16khz():
+    np = pytest.importorskip("numpy")
+    import io
+    import wave
+
+    from app.adapters.local_voice import _samples
+
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setparams((2, 2, 22050, 0, "NONE", ""))
+        w.writeframes(np.full(22050 * 2, 16384, dtype="<i2").tobytes())
+    samples = _samples(out.getvalue())
+    assert len(samples) == 16000 and samples.dtype == np.float32 and abs(samples.mean() - 0.5) < 0.001

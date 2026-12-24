@@ -7,6 +7,7 @@ Nghe: faster-whisper. Mô hình tải về theo README, không nằm trong repo.
 import io
 import re
 import threading
+import wave
 from pathlib import Path
 
 import httpx
@@ -15,6 +16,7 @@ from app.adapters.base import AdapterError, Speech, Transcript
 from app.config import Settings
 
 SETUP = "Xem mục Nghe và nói ngay trên máy trong README"
+RATE = 16000
 SLOWER = 1.15  # Người lớn tuổi nghe chậm hơn một chút.
 # Whisper học từ phụ đề video nên khi chỉ có tiếng ồn hay bịa ra các câu này. Coi như không nghe được gì.
 _MADE_UP = re.compile(r"subscribe|đăng ký (kênh|cho kênh)|ghiền mì gõ|(theo dõi|xem) (video|kênh)|hẹn gặp lại các bạn|phụ đề", re.IGNORECASE)
@@ -60,7 +62,7 @@ class WhisperSTT:
         try:
             with self._lock:
                 segments, _ = self._model.transcribe(
-                    io.BytesIO(audio), language="vi", beam_size=2, vad_filter=True, condition_on_previous_text=False, without_timestamps=True,
+                    _samples(audio), language="vi", beam_size=2, vad_filter=True, condition_on_previous_text=False, without_timestamps=True,
                 )
                 parts = [s.text.strip() for s in segments]
         except Exception as e:  # Thư viện báo nhiều loại lỗi khác nhau: âm thanh hỏng, hết bộ nhớ card đồ họa.
@@ -75,16 +77,29 @@ def _load(model_class, folder: Path, device: str):
     for i, name in enumerate(tries):
         try:
             model = model_class(str(folder), device=name, compute_type="int8_float16" if name == "cuda" else "int8")
-            list(model.transcribe(io.BytesIO(_silence()), language="vi")[0])
+            list(model.transcribe(_samples(_silence()), language="vi")[0])
             return model
         except (RuntimeError, ValueError) as e:
             if i == len(tries) - 1:
                 raise AdapterError(f"Không mở được bộ nghe trên {name}: {e}") from None
 
 
-def _silence() -> bytes:
-    import wave
+def _samples(audio: bytes):
+    """WAV 16 bit thành mẫu 16 kHz. Tự đọc vì faster-whisper 1.2.1 không chạy với bản mới của thư viện giải mã âm thanh."""
+    import numpy as np
 
+    with wave.open(io.BytesIO(audio)) as w:
+        if w.getsampwidth() != 2:
+            raise ValueError("Chỉ nhận WAV 16 bit")
+        rate, channels = w.getframerate(), w.getnchannels()
+        data = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float32) / 32768
+    data = data.reshape(-1, channels).mean(axis=1)
+    if rate != RATE:
+        data = np.interp(np.arange(0, len(data), rate / RATE), np.arange(len(data)), data).astype(np.float32)
+    return data
+
+
+def _silence() -> bytes:
     out = io.BytesIO()
     with wave.open(out, "wb") as w:
         w.setparams((1, 2, 16000, 16000, "NONE", ""))
