@@ -6,6 +6,7 @@ export interface Info {
   stt: { name: string; in_browser: boolean };
   tts: { name: string; in_browser: boolean };
   llm: { name: string; model: string };
+  ocr: { name: string };
 }
 
 export interface PatientSummary {
@@ -36,6 +37,7 @@ export interface Call {
   turn_no: number;
   emergency: boolean;
   unwell: boolean;
+  family_message: { recipient: string; text: string } | null;
   turns: Turn[];
 }
 
@@ -86,6 +88,7 @@ export const callApi = {
   active: (patientId: number) => request<Call | null>(`/patients/${patientId}/active-call`),
   get: (id: number) => request<Call>(`/calls/${id}`),
   answer: (patientId: number) => send<Call>(`/patients/${patientId}/call`),
+  callAi: (patientId: number) => send<Call>(`/patients/${patientId}/call?by_patient=true`),
   decline: (patientId: number) => send<{ alert_created: boolean }>(`/patients/${patientId}/decline`),
   turn: (id: number, input: TurnInput) => send<Call>(`/calls/${id}/turns`, input),
   end: (id: number) => send<Call>(`/calls/${id}/end`),

@@ -27,6 +27,8 @@ export interface Waiting extends Person {
   reasons: Reason[];
   changed: { staff: string; detail: string; at: string } | null;
   in_call: boolean;
+  red_unseen: number[];
+  seen: { by: string; at: string } | null;
 }
 export interface Queue {
   now: string;
@@ -37,6 +39,8 @@ export interface Queue {
 export interface CallRecord {
   id: number;
   started_at: string;
+  started_by: "ai" | "nguoi_benh";
+  family_message: { recipient: string; text: string } | null;
   outcome: string | null;
   level: Level | null;
   reasons: { text: string }[];
@@ -63,6 +67,7 @@ export const nurseApi = {
   queue: () => request<Queue>("/queue"),
   patient: (id: number) => request<PatientDetail>(`/patients/${id}`),
   called: (id: number, staff: string, alert_ids: number[], note: string) => send(`/patients/${id}/called`, { staff, alert_ids, note }),
+  seen: (id: number, staff: string, alert_ids: number[]) => send(`/patients/${id}/seen`, { staff, alert_ids }),
   note: (id: number, staff: string, note: string) => send(`/patients/${id}/notes`, { staff, note }),
   level: (id: number, staff: string, alert_ids: number[], level: Level, reason: string) =>
     send(`/patients/${id}/level`, { staff, alert_ids, level, reason }),

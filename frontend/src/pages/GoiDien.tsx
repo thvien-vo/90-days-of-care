@@ -53,6 +53,7 @@ function Phone({ info, patient, patients, onChange }: PhoneProps) {
     }
   }
   const answer = () => run(async () => setCall(await callApi.answer(patient.id)));
+  const callAi = () => run(async () => setCall(await callApi.callAi(patient.id)));
   const decline = () =>
     run(async () => {
       const { alert_created } = await callApi.decline(patient.id);
@@ -79,6 +80,11 @@ function Phone({ info, patient, patients, onChange }: PhoneProps) {
     <div className="stage stage-incoming">
       <section className="intro">
         <h1>{heading(patient, unfinished)}</h1>
+        {!unfinished && (
+          <button className="call-ai" disabled={busy} onClick={callAi}>
+            <Icon name="phone" size={30} /> Gọi cho cháu
+          </button>
+        )}
         <Picker patients={patients} chosen={patient} />
         {info.tts.in_browser && <VoiceHelp />}
         {info.stt.in_browser && <p className="privacy">Chrome gửi tiếng nói tới máy chủ của Google để chuyển thành chữ. Chỉ nói nội dung giả lập.</p>}

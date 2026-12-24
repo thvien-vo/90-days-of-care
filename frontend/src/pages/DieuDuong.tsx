@@ -3,6 +3,8 @@ import { Blister } from "../components/Blister";
 import { Bubble } from "../components/Bubble";
 import { LevelBadge } from "../components/LevelBadge";
 import { PlayQuote } from "../components/PlayQuote";
+import { FamilyMessage } from "../components/InCall";
+import { RedAlarm } from "../components/RedAlarm";
 import type { Level } from "../lib/api";
 import { capital, dateTime, dayMonth, LEVEL_TEXT, waited } from "../lib/format";
 import { nurseApi, type CallRecord, type PatientDetail, type Queue, type Reason, type Waiting } from "../lib/nurse";
@@ -55,6 +57,7 @@ export function DieuDuong({ patientId }: { patientId: number | null }) {
         </label>
       </div>
       {error && <p className="notice notice-red" role="alert">{error}</p>}
+      <RedAlarm waiting={queue.waiting} now={queue.now} staff={staff} onSeen={refresh} />
       <div className="nurse-page" data-open={patientId !== null}>
         <div className="queue">
           {first && <FirstCard key={first.patient_id} item={first} now={queue.now} selected={first.patient_id === patientId} />}
@@ -128,6 +131,7 @@ function FirstCard({ item, now, selected }: { item: Waiting; now: string; select
       <header>
         <LevelBadge level={item.level} />
         <strong className="plate">{waitText(item, now)}</strong>
+        {item.seen && <strong className="plate">{item.seen.by} đã nhận lúc {item.seen.at.slice(11, 16)}</strong>}
       </header>
       <div className="first-body">
         <div className="first-who">
@@ -255,7 +259,7 @@ function Detail({ id, staff, waiting, onDone }: { id: number; staff: string; wai
 
 function actionText(a: PatientDetail["actions"][number]): string {
   if (a.kind === "doi_muc" && a.level_from && a.level_to) return `Đổi mức ${LEVEL_TEXT[a.level_from]} sang ${LEVEL_TEXT[a.level_to]}.`;
-  return { da_goi: "Đã gọi.", ghi_chu: "Ghi chú.", xoa_tri_nho: "Xóa một chuyện AI đã nhớ." }[a.kind] ?? a.kind;
+  return { da_goi: "Đã gọi.", ghi_chu: "Ghi chú.", xoa_tri_nho: "Xóa một chuyện AI đã nhớ.", nhan_ca: "Đã nhận ca Đỏ.", nhap_don: "Nhập đơn thuốc." }[a.kind] ?? a.kind;
 }
 
 function Actions(props: {
@@ -345,8 +349,9 @@ function CallItem({ call, open, patientName }: { call: CallRecord; open: boolean
   return (
     <details className="call-item" open={open}>
       <summary>
-        {dateTime(call.started_at)}. {call.outcome ? OUTCOME_TEXT[call.outcome] : "Đang gọi"} {call.level && <LevelBadge level={call.level} />}
+        {dateTime(call.started_at)}. {call.started_by === "nguoi_benh" && "Người bệnh tự gọi. "}{call.outcome ? OUTCOME_TEXT[call.outcome] : "Đang gọi"} {call.level && <LevelBadge level={call.level} />}
       </summary>
+      {call.family_message && <FamilyMessage {...call.family_message} />}
       {call.recording_allowed === 0 && <p>Cuộc này không ghi âm.</p>}
       <ol>
         {call.turns.map((t) => (

@@ -84,6 +84,7 @@ export function InCall({ info, call: firstCall, onClose }: { info: Info; call: C
           )}
         </ol>
         {notice && <p className="notice" role="alert">{notice}</p>}
+        {phase === "da_xong" && call.family_message && <FamilyMessage {...call.family_message} />}
         {phase === "da_xong" ? (
           <div className="call-tools">
             <button className="primary" onClick={onClose}>
@@ -118,6 +119,16 @@ export function InCall({ info, call: firstCall, onClose }: { info: Info; call: C
       </section>
       <Character who="nguoi_benh" src={portrait(name, call.unwell)} alt={capital(name)} active={turn.who === "nguoi_benh"} phase={phase} sign={turn.text(name)} />
     </div>
+  );
+}
+
+export function FamilyMessage({ recipient, text }: { recipient: string; text: string }) {
+  return (
+    <aside className="family-message">
+      <strong>Tin soạn sẵn cho {recipient}</strong>
+      <p>{text}</p>
+      <small>Chỉ hiện ở đây, chưa gửi cho ai.</small>
+    </aside>
   );
 }
 

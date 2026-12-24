@@ -1,3 +1,10 @@
+.red-alarm { display: grid; gap: 12px; padding: 14px; margin-bottom: 32px; background: var(--red); border: var(--edge); border-radius: 26px; box-shadow: var(--drop); }
+.red-alarm > div, .red-alarm > p { background: #fff; border: 3px solid var(--navy); border-radius: 16px; padding: 12px 20px; }
+.red-alarm > div { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+.red-alarm div p { flex: 1 1 220px; }
+.red-alarm strong { display: block; font-size: 26px; font-weight: 800; line-height: 1.2; }
+.red-alarm button { min-height: 60px; font-size: 21px; }
+@media (prefers-reduced-motion: no-preference) { .red-alarm .icon { animation: ring 1.5s infinite; } }
 .staff { display: flex; align-items: center; gap: 12px; font-weight: 700; }
 .nurse-page { display: grid; gap: 48px; align-items: start; }
 .nurse-page[data-open="true"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
