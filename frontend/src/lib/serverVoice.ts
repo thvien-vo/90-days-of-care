@@ -37,7 +37,8 @@ export function createServerEars(): Ears {
           stop();
           finish({ text: "", speechStart: null });
         } else if (event === "xong") {
-          const text = early ?? transcribe();
+          // Bản chữ lấy trước chỉ dùng được khi từ lúc đó người bệnh không nói thêm.
+          const text = gate.paused && early ? early : transcribe();
           stop();
           text.then((t) => finish({ text: t, speechStart }), () => finish({ error: "may_chu_loi" }));
         }

@@ -15,7 +15,7 @@ export class SpeechGate {
   private quiet = 0;
   private total = 0;
   private speaking = false;
-  private paused = false;
+  paused = false;
 
   feed(level: number, ms: number): GateEvent | null {
     this.total += ms;

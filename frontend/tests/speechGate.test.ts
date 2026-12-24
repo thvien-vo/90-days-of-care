@@ -33,3 +33,12 @@ test("không nói gì, hoặc chỉ có tiếng động ngắn, thì báo không
   expect(run(gate, 0.2, 60)).toEqual([]);
   expect(run(gate, 0.002, 8000 - 60)).toEqual(["khong_noi"]);
 });
+
+test("nói tiếp sau khi ngắt thì bản chữ lấy trước không còn dùng được", () => {
+  const gate = new SpeechGate();
+  run(gate, 0.1, 1000);
+  run(gate, 0.002, PAUSE_MS + 100);
+  expect(gate.paused).toBe(true);
+  run(gate, 0.1, 200);
+  expect(gate.paused).toBe(false);
+});
