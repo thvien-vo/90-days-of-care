@@ -98,7 +98,7 @@ function pick(page: string, rest: string[], info: Info) {
     case "tim":
       return { nav: "", title: "Tìm người bệnh", content: <TimKiem /> };
     case "cuoc-goi":
-      return { nav: "/cuoc-goi", title: "Cuộc gọi", content: <GoiDien key={id} info={info} patientId={id} /> };
+      return { nav: "/cuoc-goi", title: "Cuộc gọi", content: <GoiDien patientId={id} /> };
     case "don-thuoc":
       return { nav: "/don-thuoc", title: "Đơn thuốc", content: <NhapDon isMock={info.ocr.name === "mock"} /> };
     case "lich-90-ngay":
