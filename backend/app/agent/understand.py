@@ -72,7 +72,8 @@ def add_keywords(turn: TurnExtraction, slot: str, utterance: str) -> TurnExtract
         for code in flags:  # Mô hình nghe ra dấu hiệu khẩn nhưng xếp vào triệu chứng thường.
             red.setdefault(RedFlag(code), RedFlagItem(code=RedFlag(code), quote=s.quote))
         if not flags:
-            symptoms.setdefault(canonical_symptom(s.name), s)
+            name = canonical_symptom(s.name.replace("_", " "))
+            symptoms.setdefault(name, s.model_copy(update={"name": name}))
     changes: dict = {"red_flags": list(red.values()), "symptoms": list(symptoms.values())}
     for name in ("missed_dose", "missed_days", "reason", "onset", "after_medication", "mood"):
         if (item := getattr(by_rule, name)) is not None:

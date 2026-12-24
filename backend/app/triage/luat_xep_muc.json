@@ -103,7 +103,7 @@
     "té ngã": ["té", "ngã", "bị bổ"],
     "chán ăn": ["chán ăn", "không muốn ăn", "ăn không ngon", "ăn không vô", "(không|chẳng|chả|hết) (thèm|muốn) ăn", "biếng ăn"]
   },
-  "buon_keo_dai": "(mấy|nhiều|cả) (ngày|hôm|bữa|tuần|tháng)|(hai|ba|bốn|\\d+) (tuần|tháng)|lâu nay|lâu rồi|suốt|hoài|cả tháng|ngày nào cũng|đêm nào cũng",
+  "buon_keo_dai": "(mấy|nhiều|cả) (ngày|hôm|bữa|tuần|tháng)|(hai|ba|bốn|\\d+) (tuần|tháng)|(hơn|cả) một tuần|một tháng|lâu nay|lâu rồi|suốt|hoài|cả tháng|ngày nào cũng|đêm nào cũng",
   "giau_benh": "(đừng|không|khỏi)( [^ ,]+){0,2} (nói|kể|báo|mách|gọi)( [^ ,]+){0,2} (con|bác sĩ|điều dưỡng|ai|nhà)|giấu( [^ ,]+){0,2} (con|bác sĩ|điều dưỡng|ai|nhà)",
   "bo_phan_co_the": "ngực|tim|phổi|tay|chân|chưn|giò|cẳng|mắt|bụng|bao tử|dạ dày|lưỡi|miệng|họng|cổ|lưng|da|máu|đầu (tui|tôi|bà|ông|cứ|nó|óc|bị)|cái đầu|trong người"
 }
