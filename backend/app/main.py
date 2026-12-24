@@ -1,5 +1,6 @@
 """Khởi động máy chủ: python -m uvicorn app.main:app"""
 
+import threading
 from contextlib import asynccontextmanager
 from datetime import date
 
@@ -14,6 +15,7 @@ from app.config import REPO_ROOT, get_settings
 from app.seed import seed
 from app.triage.lexicon import RULES_STATUS
 
+WARM_EVERY = 240  # giây
 DIST = REPO_ROOT / "frontend" / "dist"
 
 
@@ -30,7 +32,18 @@ async def lifespan(app: FastAPI):
             seed(conn, date.today())
     finally:
         conn.close()
+    stop = threading.Event()
+    llm = app.state.adapters.llm
+    if getattr(llm, "on_this_machine", False):
+        threading.Thread(target=_keep_warm, args=(llm, stop), daemon=True).start()
     yield
+    stop.set()
+
+
+def _keep_warm(llm, stop: threading.Event) -> None:
+    llm.warm()
+    while not stop.wait(WARM_EVERY):
+        llm.warm()
 
 
 app = FastAPI(title="90 Days of Care (dữ liệu giả lập)", lifespan=lifespan)

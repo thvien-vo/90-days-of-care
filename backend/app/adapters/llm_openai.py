@@ -62,6 +62,17 @@ class OpenAICompatLLM:
             transport=transport,
         )
 
+    @property
+    def on_this_machine(self) -> bool:
+        return self._client.base_url.host in ("127.0.0.1", "localhost")
+
+    def warm(self) -> None:
+        """Ollama gỡ mô hình khỏi bộ nhớ sau 5 phút không dùng, câu đầu tiên sau đó sẽ quá giờ."""
+        try:
+            self._client.post("chat/completions", json={"model": self.model, "messages": [{"role": "user", "content": "chào"}], "max_tokens": 1}, timeout=60)
+        except httpx.HTTPError:
+            pass  # Mô hình chưa bật thì cuộc gọi tự chuyển sang từ khóa, không cần dừng máy chủ.
+
     def extract(self, request: ExtractRequest) -> str:
         schema = TurnExtraction.model_json_schema()
         user = json.dumps({"cau_AI_vua_hoi": request.question, "nguoi_benh_noi": request.utterance}, ensure_ascii=False)

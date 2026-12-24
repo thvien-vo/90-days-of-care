@@ -76,3 +76,15 @@ def test_kieu_json_la_thi_bao_loi(make, monkeypatch):
     monkeypatch.setenv("OPENAI_JSON_MODE", "xml")
     with pytest.raises(AdapterError):
         make(lambda r: reply("{}"))
+
+
+def test_chi_giu_am_mo_hinh_chay_tren_may(monkeypatch):
+    def refuse(request):
+        raise httpx.ConnectError("x")
+
+    for url, local in (("http://127.0.0.1:11434/v1", True), ("https://dich-vu.example/v1", False)):
+        for key, value in {"BASE_URL": url, "API_KEY": "khoa-gia", "MODEL": "mo-hinh-gia"}.items():
+            monkeypatch.setenv(f"OPENAI_{key}", value)
+        llm = OpenAICompatLLM(get_settings(), httpx.MockTransport(refuse))
+        assert llm.on_this_machine is local
+        llm.warm()  # Mô hình chưa bật thì không được làm hỏng máy chủ.
