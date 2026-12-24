@@ -1,4 +1,4 @@
-export type Level = "xanh" | "vang" | "do";
+export type Level = "xanh" | "vang" | "nghi_do" | "do";
 
 export interface Info {
   simulated: boolean;
@@ -36,6 +36,8 @@ export interface Call {
   elapsed_ms: number;
   turn_no: number;
   emergency: boolean;
+  /** Mô hình AI hỏng hoặc quá chậm giữa cuộc, phần còn lại chỉ dùng từ khóa. */
+  keywords_only: boolean;
   unwell: boolean;
   family_message: { recipient: string; text: string } | null;
   turns: Turn[];

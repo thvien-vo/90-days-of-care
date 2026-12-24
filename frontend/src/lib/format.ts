@@ -1,9 +1,10 @@
 import type { Level } from "./api";
 
-export const LEVEL_TEXT: Record<Level, string> = { do: "Đỏ", vang: "Vàng", xanh: "Xanh" };
+export const LEVEL_TEXT: Record<Level, string> = { do: "Đỏ", nghi_do: "Nghi Đỏ", vang: "Vàng", xanh: "Xanh" };
 
 /** Từ gấp nhất tới ổn nhất. */
-export const LEVELS: Level[] = ["do", "vang", "xanh"];
+export const LEVELS: Level[] = ["do", "nghi_do", "vang", "xanh"];
+export const urgent = (level: Level) => level === "do" || level === "nghi_do";
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const clock = (iso: string) => iso.slice(11, 16);
@@ -20,6 +21,7 @@ export const OUTCOME_TEXT: Record<string, string> = {
   hoan_thanh: "Gọi xong",
   hen_lai: "Bận, hẹn lại",
   khan_cap: "Khẩn cấp",
+  nghi_khan_cap: "Nghi khẩn cấp",
   chuyen_nguoi_that: "Chuyển người thật",
   ngat_giua_chung: "Ngắt giữa chừng",
   khong_noi_chuyen: "Không nói gì",

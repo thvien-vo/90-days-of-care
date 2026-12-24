@@ -31,7 +31,8 @@ export interface Waiting extends Person {
   reasons: Reason[];
   changed: { staff: string; detail: string; at: string } | null;
   in_call: boolean;
-  red_unseen: number[];
+  /** Cảnh báo Đỏ và Nghi Đỏ chưa ai bấm nhận. */
+  urgent_unseen: number[];
   seen: { by: string; at: string } | null;
 }
 export interface Queue {
@@ -47,7 +48,7 @@ export interface CallRecord {
   family_message: { recipient: string; text: string } | null;
   outcome: string | null;
   level: Level | null;
-  reasons: { text: string }[];
+  reasons: { code: string; text: string }[];
   recording_allowed: number | null;
   turns: { turn_no: number; speaker: "ai" | "nguoi_benh"; text: string; evidence: Evidence }[];
 }

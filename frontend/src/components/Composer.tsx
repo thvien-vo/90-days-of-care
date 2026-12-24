@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { Level } from "../lib/api";
 import { useCare } from "../lib/care";
-import { LEVELS, LEVEL_TEXT } from "../lib/format";
+import { LEVELS, LEVEL_TEXT, urgent } from "../lib/format";
 import { nurseApi, type Waiting } from "../lib/nurse";
 import { toast, toastError } from "../lib/toast";
 import { Icon, type IconName } from "./Icon";
@@ -23,7 +23,7 @@ export function CareActions({ id, name, item, level, children }: { id: number; n
   return (
     <>
       <div className="acts">
-        {item && button("goi", "phone", "Gọi lại", item.level === "do" ? "pri" : "")}
+        {item && button("goi", "phone", "Gọi lại", urgent(item.level) ? "pri" : "")}
         {children}
         {button("ghi_chu", "pen", "Ghi chú")}
         {button("doi_muc", "swap", "Đổi mức")}
@@ -131,8 +131,9 @@ function LevelForm({ id, name, item, current, onClose }: FormProps & { current?:
   return (
     <form className="composer" onKeyDown={closeOnEscape(onClose)} onSubmit={(e) => void submit(e)}>
       <fieldset className="pick-level">
+        {/* Nghi Đỏ là lúc máy chưa rõ. Người đã gọi kiểm tra thì chọn hẳn một mức. */}
         <legend>Đổi {name} sang mức</legend>
-        {LEVELS.filter((l) => l !== current).map((l, i) => (
+        {LEVELS.filter((l) => l !== current && l !== "nghi_do").map((l, i) => (
           <label key={l}>
             <input type="radio" name={`muc-${id}`} autoFocus={i === 0} checked={level === l} onChange={() => setLevel(l)} />
             <span className={`lv lv-${l}`}>{LEVEL_TEXT[l]}</span>

@@ -135,6 +135,7 @@ function CallItem({ call, open, name }: { call: CallRecord; open: boolean; name:
         {call.level && <LevelBadge level={call.level} />}
       </summary>
       {call.recording_allowed === 0 && <p className="no-audio">Cuộc này không ghi âm.</p>}
+      {call.reasons.some((r) => r.code === "chi_tu_khoa") && <p className="no-audio">Mô hình AI không trả lời trong cuộc này, máy chỉ xét bằng từ khóa.</p>}
       <Talk lines={call.turns} name={name} />
       {call.family_message && <FamilyMessage {...call.family_message} />}
     </details>
@@ -208,5 +209,5 @@ function Log({ detail }: { detail: PatientDetail }) {
 
 function actionText(a: PatientDetail["actions"][number]): string {
   if (a.kind === "doi_muc" && a.level_from && a.level_to) return `Đổi mức ${LEVEL_TEXT[a.level_from]} sang ${LEVEL_TEXT[a.level_to]}`;
-  return { da_goi: "Đã gọi lại", ghi_chu: "Ghi chú", xoa_tri_nho: "Xóa một điều AI nhớ", nhan_ca: "Đã nhận ca Đỏ", nhap_don: "Nhập đơn thuốc" }[a.kind] ?? a.kind;
+  return { da_goi: "Đã gọi lại", ghi_chu: "Ghi chú", xoa_tri_nho: "Xóa một điều AI nhớ", nhan_ca: "Đã nhận ca khẩn", nhap_don: "Nhập đơn thuốc" }[a.kind] ?? a.kind;
 }

@@ -5,7 +5,7 @@ import { Empty, Failed, Skeleton } from "../components/States";
 import { Tabs } from "../components/Tabs";
 import { Verdict } from "../components/Verdict";
 import { request, type Level } from "../lib/api";
-import { capital, dateTime } from "../lib/format";
+import { capital, dateTime, LEVELS, LEVEL_TEXT } from "../lib/format";
 
 interface Answer {
   level: Level;
@@ -30,6 +30,9 @@ interface SimResult {
     red_total: number;
     red_missed: number;
     false_red: number;
+    /** Kết quả chạy trước khi có mức Nghi Đỏ thì không có hai mục này. */
+    red_to?: Record<Level, number>;
+    false_suspect?: number;
     level_accuracy: number;
     f1: number | null;
     wer: number | null;
@@ -37,11 +40,12 @@ interface SimResult {
   };
   wrong: WrongCase[];
 }
-type SetName = "thi_2" | "thi" | "luyen_tap";
+type SetName = "thi_3" | "thi_2" | "thi" | "luyen_tap";
 type Results = Record<SetName, SimResult[]>;
 
 const SETS: { id: SetName; label: string }[] = [
-  { id: "thi_2", label: "Bộ thi mới" },
+  { id: "thi_3", label: "Bộ thi mới" },
+  { id: "thi_2", label: "Bộ thi 2" },
   { id: "thi", label: "Bộ thi cũ" },
   { id: "luyen_tap", label: "Bộ luyện tập" },
 ];
@@ -97,11 +101,12 @@ export function KiemThu({ set }: { set?: string }) {
 function Result({ result }: { result: SimResult }) {
   const { scores: s, targets: t } = result;
   const rows: { name: string; value: string; target: string; ok: boolean | null }[] = [
-    { name: `Ca Đỏ bị bỏ sót, trong ${s.red_total} ca`, value: String(s.red_missed), target: `mục tiêu ${t.red_missed}`, ok: s.red_missed <= t.red_missed },
+    { name: `Ca Đỏ không được xếp Đỏ, trong ${s.red_total} ca`, value: String(s.red_missed), target: `mục tiêu ${t.red_missed}`, ok: s.red_missed <= t.red_missed },
     { name: "Xếp đúng mức", value: percent(s.level_accuracy), target: `mục tiêu từ ${number(t.level_accuracy * 100, 0)}%`, ok: s.level_accuracy >= t.level_accuracy },
     { name: "F1 bóc thuốc và triệu chứng", value: s.f1 === null ? "Chưa đo" : number(s.f1, 3), target: `mục tiêu từ ${number(t.f1, 2)}`, ok: s.f1 === null ? null : s.f1 >= t.f1 },
     { name: "Chữ nghe sai (WER)", value: s.wer === null ? "Chưa đo" : percent(s.wer), target: `mục tiêu tối đa ${number(t.wer * 100, 0)}%`, ok: s.wer === null ? null : s.wer <= t.wer },
     { name: `Ca báo Đỏ nhầm, trong ${s.total - s.red_total} ca`, value: String(s.false_red), target: "không đặt mục tiêu", ok: null },
+    ...(s.false_suspect === undefined ? [] : [{ name: `Ca báo Nghi Đỏ nhầm, trong ${s.total - s.red_total} ca`, value: String(s.false_suspect), target: "không đặt mục tiêu", ok: null }]),
   ];
   return (
     <>
@@ -127,21 +132,16 @@ function Result({ result }: { result: SimResult }) {
           </div>
         ))}
       </dl>
+      {s.red_to && (
+        <section className="sheet-row">
+          <h2>{s.red_total} ca Đỏ được máy xếp vào đâu</h2>
+          <Bars rows={LEVELS.map((l) => ({ name: LEVEL_TEXT[l], value: s.red_to![l], total: s.red_total }))} />
+          <p>Nghi Đỏ có báo người trực gọi ngay, nhưng không tính là xếp đúng Đỏ. Ca Đỏ ra Xanh là nguy hiểm nhất vì không ai được báo.</p>
+        </section>
+      )}
       <section className="sheet-row">
         <h2>Xếp đúng mức theo nhóm</h2>
-        <dl className="bars">
-          {Object.entries(s.groups).map(([g, v]) => (
-            <div key={g}>
-              <dt>{GROUPS[g] ?? g}</dt>
-              <dd>
-                <span className="bar" data-kind="rest" style={{ "--w": `${(v.right / v.total) * 100}%` } as CSSProperties} aria-hidden="true" />
-                <b>
-                  {v.right}/{v.total}
-                </b>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <Bars rows={Object.entries(s.groups).map(([g, v]) => ({ name: GROUPS[g] ?? g, value: v.right, total: v.total }))} />
       </section>
       <details className="fold sheet-row">
         <summary>
@@ -153,6 +153,24 @@ function Result({ result }: { result: SimResult }) {
         ))}
       </details>
     </>
+  );
+}
+
+function Bars({ rows }: { rows: { name: string; value: number; total: number }[] }) {
+  return (
+    <dl className="bars">
+      {rows.map((r) => (
+        <div key={r.name}>
+          <dt>{r.name}</dt>
+          <dd>
+            <span className="bar" data-kind="rest" style={{ "--w": `${(r.value / r.total) * 100}%` } as CSSProperties} aria-hidden="true" />
+            <b>
+              {r.value}/{r.total}
+            </b>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

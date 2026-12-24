@@ -40,12 +40,12 @@ describe("người bệnh", () => {
     expect(avatarColor(7)).toBe(avatarColor(1));
     expect(new Set([1, 2, 3, 4, 5, 6].map(avatarColor)).size).toBe(6);
   });
-  it("hàng ảnh đại diện: Đỏ, Vàng, chưa gọi, đã xong", () => {
+  it("hàng ảnh đại diện: Đỏ, Nghi Đỏ, Vàng, chưa gọi, đã xong", () => {
     const hen = { at: "2026-12-25T09:00:00" };
     const all = [1, 2, 3, 4, 5, 6].map((id) => ({ id, today_call: id === 2 || id === 5 ? hen : null }));
-    const sorted = sortStories(all, [{ patient_id: 4, level: "vang" }, { patient_id: 6, level: "do" }, { patient_id: 5, level: "vang" }]);
-    expect(sorted.map((p) => p.id)).toEqual([6, 4, 5, 2, 1, 3]);
-    expect(sorted.filter((p) => p.open).map((p) => p.id)).toEqual([6, 4, 5, 2]);
+    const sorted = sortStories(all, [{ patient_id: 4, level: "vang" }, { patient_id: 6, level: "do" }, { patient_id: 5, level: "nghi_do" }]);
+    expect(sorted.map((p) => p.id)).toEqual([6, 5, 4, 2, 1, 3]);
+    expect(sorted.filter((p) => p.open).map((p) => p.id)).toEqual([6, 5, 4, 2]);
   });
   it("tách chức danh", () => expect(splitStaff("Điều dưỡng Lan")).toEqual({ role: "Điều dưỡng", name: "Lan" }));
 });

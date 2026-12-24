@@ -28,11 +28,12 @@ export function findPeople<T extends { name: string; condition: string }>(people
   });
 }
 
+const AI_NOT_CALLED = LEVELS.length - 1; // Ngay sau các mức cần gọi lại.
 /** Hàng ảnh đại diện: ai cần gọi gấp đứng trước, rồi người AI chưa gọi, cuối cùng là người đã xong. */
 export function sortStories<T extends { id: number; today_call: unknown }>(patients: T[], waiting: { patient_id: number; level: Level }[]): (T & { open: boolean })[] {
-  const place = new Map(waiting.map((w) => [w.patient_id, w.level === "xanh" ? 3 : LEVELS.indexOf(w.level)]));
-  const rank = (p: T) => place.get(p.id) ?? (p.today_call ? 3 : 4);
-  return patients.map((p) => ({ ...p, open: rank(p) < 4 })).sort((a, b) => rank(a) - rank(b));
+  const place = new Map(waiting.map((w) => [w.patient_id, w.level === "xanh" ? AI_NOT_CALLED : LEVELS.indexOf(w.level)]));
+  const rank = (p: T) => place.get(p.id) ?? (p.today_call ? AI_NOT_CALLED : AI_NOT_CALLED + 1);
+  return patients.map((p) => ({ ...p, open: rank(p) <= AI_NOT_CALLED })).sort((a, b) => rank(a) - rank(b));
 }
 
 /** "Điều dưỡng Lan" thành chức danh và tên. */

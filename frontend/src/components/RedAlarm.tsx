@@ -7,17 +7,17 @@ import { toast, toastError } from "../lib/toast";
 import { Icon } from "./Icon";
 import { Link } from "./Link";
 
-/** Biểu ngữ và chuông khi có ca Đỏ chưa ai nhận. Nhận rồi thì tắt chuông, ca vẫn nằm trong danh sách. */
+/** Biểu ngữ và chuông khi có ca Đỏ hoặc Nghi Đỏ chưa ai nhận. Nhận rồi thì tắt chuông, ca vẫn nằm trong danh sách. */
 export function RedAlarm() {
   const { queue, staff, refresh } = useCare();
   const [audible, setAudible] = useState(true);
-  const red = queue.waiting.filter((w) => w.red_unseen.length > 0);
+  const red = queue.waiting.filter((w) => w.urgent_unseen.length > 0);
   const ringing = red.length > 0;
   useEffect(() => (ringing ? startAlarm(setAudible) : undefined), [ringing]);
 
   async function take(item: Waiting) {
     try {
-      await nurseApi.seen(item.patient_id, staff, item.red_unseen);
+      await nurseApi.seen(item.patient_id, staff, item.urgent_unseen);
       toast(`${staff} đã nhận ca ${item.name}`);
     } catch (e) {
       toastError(e);
@@ -26,12 +26,12 @@ export function RedAlarm() {
   }
   if (!ringing) return null;
   return (
-    <section className="red-alarm" role="alert" aria-label="Ca Đỏ chưa có người nhận">
+    <section className="red-alarm" role="alert" aria-label="Ca khẩn chưa có người nhận">
       {red.map((w) => (
         <div key={w.patient_id}>
           <Icon name="bell" size={26} />
           <p>
-            <Link to={`/nguoi-benh/${w.patient_id}`}>Ca Đỏ: {capital(w.name)}</Link>
+            <Link to={`/nguoi-benh/${w.patient_id}`}>{w.level === "nghi_do" ? "Nghi Đỏ, gọi kiểm tra ngay" : "Ca Đỏ"}: {capital(w.name)}</Link>
             <span>
               {w.reasons[0]?.text}, {ago(w.since, queue.now)}
             </span>

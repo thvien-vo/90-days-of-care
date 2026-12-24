@@ -96,6 +96,11 @@ export function InCall({ patient, call: firstCall, startedAt, onEnd, onClose }: 
         </Talk>
         {ended && call.family_message && <FamilyMessage {...call.family_message} />}
       </div>
+      {call.keywords_only && (
+        <p className="chat-note" role="status">
+          Mô hình AI không trả lời kịp. Cuộc này đang chỉ dùng từ khóa để hiểu lời kể.
+        </p>
+      )}
       {notice && (
         <p className="chat-note" role="alert">
           {notice}
