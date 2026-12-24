@@ -91,3 +91,9 @@ def _booking(conn, patient_id) -> tuple[date, time, set[int]]:
 
 def _start_date(conn, patient_id) -> date:
     return date.fromisoformat(conn.execute("SELECT start_date FROM patients WHERE id = ?", (patient_id,)).fetchone()[0])
+
+
+def add_adhoc(conn: sqlite3.Connection, patient_id: int, at: datetime, minutes: int) -> int:
+    """Cuộc hẹn lại từ một cuộc gọi thử không nằm trong lịch."""
+    day = plan.date_to_day(_start_date(conn, patient_id), at.date())
+    return insert(conn, "scheduled_calls", patient_id=patient_id, day=day, at=iso(at), minutes=minutes, kind="nhac_them")
