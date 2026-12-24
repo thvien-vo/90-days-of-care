@@ -42,8 +42,9 @@ PEOPLE = [
 
 def seed(conn: sqlite3.Connection, today: date) -> None:
     db.create_tables(conn)
-    for person in PEOPLE:
-        _add_person(conn, person, today)
+    with db.transaction(conn):
+        for person in PEOPLE:
+            _add_person(conn, person, today)
 
 
 def reset(conn: sqlite3.Connection, today: date) -> None:
