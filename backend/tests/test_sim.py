@@ -58,6 +58,19 @@ def test_cach_cham_diem():
     assert s["wer"] is None
 
 
+def test_nghi_do_khong_tinh_la_xep_dung_do():
+    s = summarize([result("do", "nghi_do"), result("do", "do"), result("do", "vang"), result("xanh", "nghi_do")])
+    assert s["red_to"] == {"do": 1, "nghi_do": 1, "vang": 1, "xanh": 0}
+    assert (s["red_missed"], s["false_suspect"], s["false_red"], s["level_right"]) == (2, 1, 0, 1)
+
+
+def test_nguoi_ao_tra_loi_theo_dau_hieu_duoc_hoi():
+    people = build_profiles("thi_3", sim.BANKS["thi_3"])
+    chest = next(p for p in people if p.truth.symptoms == ["đau ngực"])
+    assert chest.answer("red_confirm", "ngat") == chest.say["red_confirm_khac"]
+    assert chest.answer("red_confirm", "tim_phoi") == chest.say["red_confirm"]
+
+
 def test_dut_giua_chung_thi_chay_tiep(tmp_path):
     class Flaky(MockLLM):
         calls = 0

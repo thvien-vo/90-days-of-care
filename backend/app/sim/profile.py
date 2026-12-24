@@ -4,7 +4,8 @@ import random
 
 from pydantic import BaseModel
 
-from app.models.extraction import Level
+from app.models.extraction import RED_FLAG_LABELS, Level, RedFlag
+from app.triage.rules import SIGN_GROUP
 
 HANG_UP = "(cúp máy)"  # Câu trả lời đặc biệt trong hồ sơ: người bệnh tắt máy thay vì trả lời.
 
@@ -39,8 +40,15 @@ class Profile(BaseModel):
     truth: Truth
     say: dict[str, str]
 
-    def answer(self, slot: str) -> str:
+    def answer(self, slot: str, asked_group: str | None = None) -> str:
+        """asked_group: AI đang hỏi lại nhóm dấu hiệu nào. Hỏi trúng bệnh thật và hỏi sang bệnh khác thì trả lời khác nhau."""
+        if slot == "red_confirm" and self.truth.level == Level.DO and asked_group not in self._real_groups():
+            slot = "red_confirm_khac"
         return self.say.get(slot, "Không.")
+
+    def _real_groups(self) -> set[str]:
+        names = {label: code for code, label in RED_FLAG_LABELS.items()}
+        return {SIGN_GROUP[names[s]] for s in self.truth.symptoms if s in names} or {SIGN_GROUP[RedFlag.TUYET_VONG]}
 
 
 def core(level: str, symptoms: str = "", missed: str | None = None, **say: str) -> Core:

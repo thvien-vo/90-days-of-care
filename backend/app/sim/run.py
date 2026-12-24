@@ -20,7 +20,7 @@ from app.agent.flow import CallState
 from app.config import get_settings
 from app.models.extraction import RED_FLAG_LABELS, RedFlag
 from app.sim import bank_exam, bank_exam_2, bank_exam_3, bank_practice
-from app.sim.profile import Profile, Truth, build_profiles
+from app.sim.profile import HANG_UP, Profile, Truth, build_profiles
 from app.sim.score import TARGETS, items, summarize
 from app.sim.timed import TimedLLM
 
@@ -34,7 +34,11 @@ def call_profile(profile: Profile, llm: LLM) -> dict:
     state = CallState(name="Ảo", pronoun=profile.pronoun, minutes=5)
     talk = [["AI", flow.start(state)]]
     while not state.finished:
-        text = profile.answer(state.slot)
+        text = profile.answer(state.slot, state.confirming)
+        if text == HANG_UP:
+            talk.append(["Người bệnh", text])
+            flow.hang_up(state)
+            break
         talk.append(["Người bệnh", text])
         talk.append(["AI", flow.step(state, text, llm, NOW)])
     result = flow.judge(state)
@@ -124,15 +128,20 @@ def main() -> None:
     parser.add_argument("--moi", action="store_true", help="bỏ kết quả dở, chạy lại từ đầu")
     args = parser.parse_args()
     settings = get_settings()
-    s = run(args.bo, build_adapters(settings).llm, settings.sim_dir, args.song_song, args.moi)
+    llm = build_adapters(settings).llm
+    if llm.name != "mock" and "red_confirm" not in BANKS[args.bo].defaults:
+        parser.error(f"Bộ {args.bo} không có sẵn câu trả lời khi AI hỏi lại dấu hiệu khẩn, nên chỉ chạy được bằng từ khóa")
+    s = run(args.bo, llm, settings.sim_dir, args.song_song, args.moi)
     scores = s["scores"]
     if s["is_mock"]:
         print("CHẠY BẰNG MOCK: điểm này chỉ để kiểm tra phần mềm, không phải chất lượng AI.")
     print(f"Mô hình {s['model']}, {scores['total']} người từ {s['distinct_cores']} mẫu ca")
-    print(f"Ca Đỏ bị sót: {scores['red_missed']}/{scores['red_total']} (mục tiêu 0)")
+    print(f"Ca Đỏ không được xếp Đỏ: {scores['red_missed']}/{scores['red_total']} (mục tiêu 0)")
     print(f"Xếp đúng mức: {scores['level_accuracy']:.1%} (mục tiêu từ 90%)")
     print(f"F1: {scores['f1']:.3f} (mục tiêu từ 0,85)")
-    print(f"Báo Đỏ nhầm: {scores['false_red']}")
+    to = scores["red_to"]
+    print(f"Ca Đỏ ra: Đỏ {to['do']}, Nghi Đỏ {to['nghi_do']}, Vàng {to['vang']}, Xanh {to['xanh']}")
+    print(f"Báo nhầm: Đỏ {scores['false_red']}, Nghi Đỏ {scores['false_suspect']}")
     print("WER: Chưa đo")
     for kind, t in (s["seconds"] or {}).items():
         print(f"{kind}: {t['calls']} lần gọi, trung vị {t['median']} giây, 95% dưới {t['p95']} giây")
