@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { RadarScope } from "../components/RadarScope";
+import { Verdict } from "../components/Verdict";
 import { request, send } from "../lib/api";
 import { capital, dateTime } from "../lib/format";
 import { nurseApi } from "../lib/nurse";
 
 type ReviewStatus = "chua_kiem_tra" | "dang_kiem_tra" | "da_kiem_tra";
-interface Row {
+export interface Row {
   drug: string;
   symptom: string;
   a: number;
@@ -61,65 +63,94 @@ export function Radar() {
 
   if (!data) return error ? <p className="notice notice-red" role="alert">{error}</p> : <p>Đang tải Radar.</p>;
   const row = data.rows.find((r) => keyOf(r) === chosen) ?? data.rows[0];
-  const signals = data.rows.filter((r) => r.signal).length;
+  if (!row) return <p className="notice">Chưa có ca nào để so sánh.</p>;
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Radar tác dụng phụ</h1>
-          <p>
-            So từng thuốc với các thuốc còn lại trên {whole(data.people)} người giả lập. Đang có {signals} tín hiệu.
-          </p>
-        </div>
-      </div>
-      <p className="notice">
-        <strong>{data.disclaimer}</strong>
-      </p>
       {error && <p className="notice notice-red" role="alert">{error}. Số liệu có thể đã cũ.</p>}
-      <div className="radar-page">
-        {row && <Detail key={keyOf(row)} row={row} thresholds={data.thresholds} onSaved={load} />}
-        <section>
-          <h2>Mọi cặp thuốc và triệu chứng</h2>
-          <div className="table-wrap">
-            <table className="pairs">
-              <thead>
-                <tr>
-                  <th>Thuốc và triệu chứng</th>
-                  <th>Số ca</th>
-                  <th>PRR</th>
-                  <th>Khi bình phương</th>
-                  <th>Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.rows.map((r) => (
-                  <tr key={keyOf(r)} data-selected={r === row}>
-                    <th scope="row">
-                      <button className="link" onClick={() => setChosen(keyOf(r))}>
-                        {r.drug}, {r.symptom}
-                      </button>
-                    </th>
-                    <td>{r.a}</td>
-                    <td>{decimal(r.prr, 2)}</td>
-                    <td>{decimal(r.chi2, 1)}</td>
-                    <td>{statusText(r)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+      <div className="radar-top">
+        <RadarScope rows={data.rows} chosen={row} threshold={data.thresholds.prr} onChoose={(r) => setChosen(keyOf(r))} />
+        <Finding key={keyOf(row)} row={row} people={data.people} disclaimer={data.disclaimer} onSaved={load} />
       </div>
+      <details className="fold">
+        <summary>Bảng 2x2 và cách tính cho {row.drug}, {row.symptom}</summary>
+        <Working row={row} thresholds={data.thresholds} />
+      </details>
+      <details className="fold">
+        <summary>Mọi cặp thuốc và triệu chứng ({data.rows.length})</summary>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Thuốc và triệu chứng</th>
+                <th>Số ca</th>
+                <th>PRR</th>
+                <th>Khi bình phương</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.rows.map((r) => (
+                <tr key={keyOf(r)}>
+                  <th scope="row">
+                    <button className="link" aria-current={r === row ? "true" : undefined} onClick={() => setChosen(keyOf(r))}>
+                      {r.drug}, {r.symptom}
+                    </button>
+                  </th>
+                  <td>{r.a}</td>
+                  <td>{decimal(r.prr, 2)}</td>
+                  <td>{decimal(r.chi2, 1)}</td>
+                  <td>{statusText(r)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </>
   );
 }
 
 function statusText(r: Row) {
-  if (r.signal) return <strong className="fail">Tín hiệu</strong>;
+  if (r.signal) return <strong>Tín hiệu</strong>;
   return r.enough_data ? "Không có tín hiệu" : NOT_ENOUGH;
 }
 
-function Detail({ row: r, thresholds: t, onSaved }: { row: Row; thresholds: RadarData["thresholds"]; onSaved: () => Promise<void> }) {
+/** Kết luận bằng một câu, tính thẳng từ bảng 2x2. */
+function headline(r: Row): string {
+  const drug = r.drug.replace(" ", "\u00a0");
+  if (r.prr === null || r.chi2 === null) return `Chưa đủ dữ liệu về ${r.symptom} ở ${drug}`;
+  if (r.signal) return `Người dùng ${drug} bị ${r.symptom} nhiều gấp ${decimal(r.prr, r.prr % 1 ? 1 : 0)} lần`;
+  return `${drug} chưa có tín hiệu về ${r.symptom}`;
+}
+
+function Finding({ row: r, people, disclaimer, onSaved }: { row: Row; people: number; disclaimer: string; onSaved: () => Promise<void> }) {
+  return (
+    <section className="finding">
+      <h1>{headline(r)}</h1>
+      <dl className="compare">
+        <div>
+          <dt>Dùng {r.drug}</dt>
+          <dd>
+            <strong>{whole(r.a)}</strong> trên {whole(r.a + r.b)} người bị {r.symptom}
+          </dd>
+        </div>
+        <div>
+          <dt>Dùng thuốc khác</dt>
+          <dd>
+            <strong>{whole(r.c)}</strong> trên {whole(r.c + r.d)} người bị {r.symptom}
+          </dd>
+        </div>
+      </dl>
+      {r.from_calls > 0 && <p>Có {r.from_calls} ca vừa cộng thêm từ cuộc gọi.</p>}
+      <p className="notice">
+        <strong>{disclaimer}</strong> Số liệu trên {whole(people)} người giả lập.
+      </p>
+      <Review row={r} onSaved={onSaved} />
+    </section>
+  );
+}
+
+function Working({ row: r, thresholds: t }: { row: Row; thresholds: RadarData["thresholds"] }) {
   const users = r.a + r.b;
   const others = r.c + r.d;
   const checks = [
@@ -128,11 +159,7 @@ function Detail({ row: r, thresholds: t, onSaved }: { row: Row; thresholds: Rada
     { ok: r.checks.chi2, text: `Khi bình phương từ ${t.chi2} trở lên`, value: decimal(r.chi2, 1) },
   ];
   return (
-    <section className="radar-detail">
-      <h2>
-        {r.drug} và {r.symptom} {statusText(r)}
-      </h2>
-      {r.from_calls > 0 && <p>Có {r.from_calls} ca vừa cộng thêm từ cuộc gọi.</p>}
+    <div className="working">
       <div className="table-wrap">
         <table>
           <thead>
@@ -159,23 +186,21 @@ function Detail({ row: r, thresholds: t, onSaved }: { row: Row; thresholds: Rada
           </tbody>
         </table>
       </div>
-      <h3>Cách tính</h3>
-      <p className="formula">
+      <p>
         PRR = (a / (a + b)) / (c / (c + d)) = ({whole(r.a)} / {whole(users)}) / ({whole(r.c)} / {whole(others)}) = <strong>{decimal(r.prr, 2)}</strong>
       </p>
-      <p className="formula">
+      <p>
         Khi bình phương Pearson, không hiệu chỉnh Yates = <strong>{decimal(r.chi2, 1)}</strong>
       </p>
       <p>Mỗi người chỉ đếm một lần. Báo tín hiệu khi đủ cả ba điều kiện:</p>
       <ul className="checks">
         {checks.map((c) => (
           <li key={c.text}>
-            <strong className={c.ok ? "pass" : "fail"}>{c.ok ? "Đủ" : "Chưa đủ"}</strong> {c.text}: {c.value}
+            <Verdict ok={c.ok} yes="Đủ" no="Chưa đủ" /> {c.text}: <strong>{c.value}</strong>
           </li>
         ))}
       </ul>
-      <Review row={r} onSaved={onSaved} />
-    </section>
+    </div>
   );
 }
 
@@ -202,7 +227,7 @@ function Review({ row, onSaved }: { row: Row; onSaved: () => Promise<void> }) {
   const added = review ? row.a - review.cases : 0;
   return (
     <div className="actions">
-      <h3>Dược sĩ kiểm tra: {REVIEW_TEXT[review?.status ?? "chua_kiem_tra"]}</h3>
+      <h3>Dược sĩ: {REVIEW_TEXT[review?.status ?? "chua_kiem_tra"]}</h3>
       {review && (
         <p>
           {review.staff}, {dateTime(review.at)}. {capital(review.note)}
@@ -224,8 +249,8 @@ function Review({ row, onSaved }: { row: Row; onSaved: () => Promise<void> }) {
           Ghi chú
           <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
         </label>
-        <button disabled={!pharmacist} onClick={() => void save()}>
-          Lưu, {pharmacist}
+        <button className="primary" disabled={!pharmacist} onClick={() => void save()}>
+          Lưu
         </button>
       </div>
       {message && <p role="status">{message}</p>}
