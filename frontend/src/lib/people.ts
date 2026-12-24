@@ -1,4 +1,5 @@
-import { capital } from "./format";
+import type { Level } from "./api";
+import { capital, LEVELS } from "./format";
 
 /** Sáu dải màu trong bộ thiết kế. Chữ trắng ở giữa đều đạt tương phản 4,5:1. */
 const COLORS = [
@@ -25,6 +26,13 @@ export function findPeople<T extends { name: string; condition: string }>(people
     const text = plain(`${p.name} ${p.condition}`);
     return words.every((w) => text.split(/\s+/).some((part) => part.startsWith(w)));
   });
+}
+
+/** Hàng ảnh đại diện: ai cần gọi gấp đứng trước, rồi người AI chưa gọi, cuối cùng là người đã xong. */
+export function sortStories<T extends { id: number; today_call: unknown }>(patients: T[], waiting: { patient_id: number; level: Level }[]): (T & { open: boolean })[] {
+  const place = new Map(waiting.map((w) => [w.patient_id, w.level === "xanh" ? 3 : LEVELS.indexOf(w.level)]));
+  const rank = (p: T) => place.get(p.id) ?? (p.today_call ? 3 : 4);
+  return patients.map((p) => ({ ...p, open: rank(p) < 4 })).sort((a, b) => rank(a) - rank(b));
 }
 
 /** "Điều dưỡng Lan" thành chức danh và tên. */

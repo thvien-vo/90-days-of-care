@@ -10,6 +10,7 @@ import { Tabs } from "../components/Tabs";
 import { useCare } from "../lib/care";
 import { capital, clock, fullTime } from "../lib/format";
 import type { Waiting } from "../lib/nurse";
+import { sortStories } from "../lib/people";
 import { times } from "../lib/radar";
 import { makePath } from "../lib/route";
 
@@ -50,12 +51,9 @@ export function DieuDuong({ tab }: { tab: FeedTab }) {
 /** Viền màu: hôm nay còn cuộc AI chưa gọi, hoặc điều dưỡng chưa gọi lại. Viền xám: đã xong. */
 function Stories() {
   const { patients, queue } = useCare();
-  const waiting = new Set(queue.waiting.map((w) => w.patient_id));
-  const all = patients.map((p) => ({ ...p, open: waiting.has(p.id) || p.today_call !== null }));
-  const sorted = [...all.filter((p) => p.open), ...all.filter((p) => !p.open)];
   return (
     <ul className="stories" aria-label="Người bệnh hôm nay">
-      {sorted.map((p) => (
+      {sortStories(patients, queue.waiting).map((p) => (
         <li key={p.id}>
           <Link to={`/nguoi-benh/${p.id}`} title={p.open ? "Hôm nay chưa xong" : "Hôm nay đã xong"}>
             <Avatar id={p.id} name={p.name} size={60} ring={p.open ? "chua" : "xong"} />

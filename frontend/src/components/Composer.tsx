@@ -1,13 +1,12 @@
 import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { Level } from "../lib/api";
 import { useCare } from "../lib/care";
-import { LEVEL_TEXT } from "../lib/format";
+import { LEVELS, LEVEL_TEXT } from "../lib/format";
 import { nurseApi, type Waiting } from "../lib/nurse";
 import { toast, toastError } from "../lib/toast";
 import { Icon, type IconName } from "./Icon";
 
 type Mode = "goi" | "ghi_chu" | "doi_muc";
-const LEVELS: Level[] = ["do", "vang", "xanh"];
 const enough = (s: string) => s.trim().length >= 3;
 
 /** Ba việc điều dưỡng làm với một người bệnh. Dùng chung cho bảng tin và hồ sơ. */

@@ -2,6 +2,9 @@ import type { Level } from "./api";
 
 export const LEVEL_TEXT: Record<Level, string> = { do: "Đỏ", vang: "Vàng", xanh: "Xanh" };
 
+/** Từ gấp nhất tới ổn nhất. */
+export const LEVELS: Level[] = ["do", "vang", "xanh"];
+
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const clock = (iso: string) => iso.slice(11, 16);
 export const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
