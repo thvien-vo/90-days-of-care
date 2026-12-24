@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest==9.2.0
+# Chỉ dùng để đối chiếu phép tính Radar
+vigipy==3.5.1
