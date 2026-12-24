@@ -183,6 +183,7 @@ tbody th { font-weight: 400; }
 code { background: var(--wash); padding: 2px 6px; border-radius: 5px; }
 
 /* Radar */
+.radar-page, .radar-detail { grid-template-columns: minmax(0, 1fr); }
 .radar-page { display: grid; gap: 40px; margin-top: 28px; }
 .radar-detail { display: grid; gap: 14px; }
 .radar-detail .table-wrap { margin: 0; }
@@ -193,3 +194,5 @@ code { background: var(--wash); padding: 2px 6px; border-radius: 5px; }
 .pairs tr[data-selected="true"] { background: var(--wash); }
 .link { min-height: 32px; padding: 0; border: 0; background: none; text-decoration: underline; text-align: left; }
 .link:hover:not(:disabled) { background: none; text-decoration-thickness: 2px; }
+.reset { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+footer { align-items: center; }

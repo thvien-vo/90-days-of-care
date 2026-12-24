@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ResetDemo } from "./components/ResetDemo";
 import { request, type Info } from "./lib/api";
 import { useRoute } from "./lib/useRoute";
 import { DieuDuong } from "./pages/DieuDuong";
@@ -50,6 +51,7 @@ export function App() {
       </main>
       {info && (
         <footer>
+          <ResetDemo />
           <span>
             Quy tắc y tế: <strong>{info.rules_status}</strong>
           </span>
