@@ -99,7 +99,9 @@ def step(state: CallState, text: str, llm: LLM, now: datetime) -> str:
         if _answered(state, turn, text):
             _record_answer(state, text, llm)
             return _next(state, llm, text, prefix)
-        return _speak(state, state.slot, f"{prefix} {_question(state, state.slot)}")
+        if (repeat := f"tra_loi_{state.slot}") not in state.retried:  # Chỉ hỏi lại một lần, không lặp mãi.
+            state.retried.append(repeat)
+            return _speak(state, state.slot, f"{prefix} {speech.sentences(_question(state, state.slot))[-1]}")
     if prefix:
         return _next(state, llm, text, prefix)
     return _handle_answer(state, turn, text, llm, now)

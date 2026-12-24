@@ -254,3 +254,22 @@ def test_cau_mo_hinh_viet_khong_an_toan_thi_dung_cau_mau():
 
     state = new_call()
     assert "ngưng" not in talk(state, DEMO[:3], Bad())[-1]
+
+
+def test_hoi_ai_do_lien_tuc_thi_khong_lap_mai():
+    state = new_call()
+    said = talk(state, ["Ai gọi đó?", "Ai gọi đó?"])
+    assert "trợ lý AI" in said[1] and "tiện nghe" in said[1]
+    assert "ghi âm" in said[2]
+
+
+def test_ca_bo_luyen_tap_noi_dung_luat_va_khong_goi_qua_dai():
+    from app.sim.bank_practice import BANK
+    from app.sim.profile import build_profiles
+    from app.sim.run import call_profile
+
+    for p in build_profiles("luyen_tap", BANK):
+        lines = [text for who, text in call_profile(p, MockLLM())["talk"] if who == "AI"]
+        assert len(lines) < 16, p.id
+        for line in lines:
+            assert len(speech.sentences(line)) <= 2 and line.count("?") <= 1, line
