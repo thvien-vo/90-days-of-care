@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from app.adapters import browser, mocks, vnpt
 from app.adapters.base import LLM, OCR, STT, TTS, AdapterError
 from app.adapters.llm_mock import MockLLM
+from app.adapters.llm_openai import OpenAICompatLLM
 from app.config import Settings
 
 STT_PROVIDERS: dict[str, Callable] = {
@@ -14,7 +15,7 @@ STT_PROVIDERS: dict[str, Callable] = {
 TTS_PROVIDERS: dict[str, Callable] = {
     "mock": lambda s: mocks.MockTTS(), "browser": lambda s: browser.BrowserTTS(), "vnpt": vnpt.SmartVoiceTTS,
 }
-LLM_PROVIDERS: dict[str, Callable] = {"mock": lambda s: MockLLM(), "vnpt": vnpt.SmartBotLLM}
+LLM_PROVIDERS: dict[str, Callable] = {"mock": lambda s: MockLLM(), "openai": OpenAICompatLLM, "vnpt": vnpt.SmartBotLLM}
 OCR_PROVIDERS: dict[str, Callable] = {"mock": lambda s: mocks.MockOCR(), "vnpt": vnpt.SmartReaderOCR}
 
 
