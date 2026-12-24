@@ -97,3 +97,21 @@ def test_giao_dich_loi_thi_khong_luu_gi(conn):
             conn.execute("DELETE FROM memories")
             1 / 0
     assert conn.execute("SELECT COUNT(*) FROM memories").fetchone()[0] > 0
+
+
+def test_du_lieu_cau_truc_cu_thi_cat_sang_ben_khong_xoa(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "app.db"
+    assert db.set_aside_old(path) is None
+    for count in (1, 2):
+        old = sqlite3.connect(path)
+        old.execute("CREATE TABLE patients (ten TEXT)")
+        old.commit()
+        old.close()
+        assert db.set_aside_old(path) == tmp_path / f"app-cu-{count}.db"
+        assert not path.exists()
+    new = db.connect(path)
+    seed(new, TODAY)
+    new.close()
+    assert db.set_aside_old(path) is None and path.exists()

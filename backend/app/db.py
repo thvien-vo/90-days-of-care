@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+SCHEMA_VERSION = 2
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS patients (
   id INTEGER PRIMARY KEY,
@@ -14,6 +15,7 @@ CREATE TABLE IF NOT EXISTS patients (
   condition TEXT NOT NULL,
   start_date TEXT NOT NULL,
   call_time TEXT NOT NULL,
+  family TEXT,
   is_simulated INTEGER NOT NULL DEFAULT 1 CHECK (is_simulated = 1)
 );
 CREATE TABLE IF NOT EXISTS prescriptions (
@@ -45,7 +47,8 @@ CREATE TABLE IF NOT EXISTS calls (
   reasons TEXT NOT NULL DEFAULT '[]',
   recording_allowed INTEGER,
   session TEXT NOT NULL,
-  providers TEXT NOT NULL DEFAULT '{}'
+  providers TEXT NOT NULL DEFAULT '{}',
+  started_by TEXT NOT NULL DEFAULT 'ai' CHECK (started_by IN ('ai', 'nguoi_benh'))
 );
 CREATE TABLE IF NOT EXISTS turns (
   id INTEGER PRIMARY KEY,
@@ -89,6 +92,8 @@ CREATE TABLE IF NOT EXISTS alerts (
   level TEXT NOT NULL CHECK (level IN ('xanh', 'vang', 'do')),
   reasons TEXT NOT NULL,
   created_at TEXT NOT NULL,
+  seen_at TEXT,
+  seen_by TEXT,
   resolved_at TEXT,
   resolved_by TEXT
 );
@@ -96,7 +101,7 @@ CREATE TABLE IF NOT EXISTS consents (
   id INTEGER PRIMARY KEY,
   patient_id INTEGER NOT NULL REFERENCES patients(id),
   call_id INTEGER REFERENCES calls(id),
-  kind TEXT NOT NULL CHECK (kind IN ('ghi_am', 'nhan_nguoi_nha')),
+  kind TEXT NOT NULL CHECK (kind IN ('ghi_am', 'nhan_nguoi_nha', 'nhan_cuoc_goi')),
   granted INTEGER NOT NULL,
   at TEXT NOT NULL
 );
@@ -104,11 +109,17 @@ CREATE TABLE IF NOT EXISTS staff_actions (
   id INTEGER PRIMARY KEY,
   patient_id INTEGER REFERENCES patients(id),
   staff TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('da_goi', 'ghi_chu', 'doi_muc', 'xoa_tri_nho', 'kiem_tra_radar')),
+  kind TEXT NOT NULL CHECK (kind IN ('da_goi', 'ghi_chu', 'doi_muc', 'xoa_tri_nho', 'kiem_tra_radar', 'nhan_ca', 'nhap_don')),
   detail TEXT NOT NULL DEFAULT '',
   level_from TEXT,
   level_to TEXT,
   at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS family_messages (
+  call_id INTEGER PRIMARY KEY REFERENCES calls(id),
+  recipient TEXT NOT NULL,
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS radar_people (
   id INTEGER PRIMARY KEY,
@@ -137,7 +148,7 @@ CREATE INDEX IF NOT EXISTS ix_alerts_open ON alerts(patient_id, resolved_at);
 """
 
 TABLES = [
-    "radar_reviews", "radar_events", "radar_people", "staff_actions", "consents", "alerts", "memories", "extractions",
+    "radar_reviews", "radar_events", "radar_people", "staff_actions", "family_messages", "consents", "alerts", "memories", "extractions",
     "audio_clips", "turns", "calls", "scheduled_calls", "prescriptions", "patients",
 ]
 
@@ -154,6 +165,27 @@ def connect(path: Path) -> sqlite3.Connection:
 
 def create_tables(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+
+def set_aside_old(path: Path) -> Path | None:
+    """Dữ liệu tạo bằng cấu trúc bảng cũ: cất sang file khác rồi tạo lại, không xóa."""
+    if not path.exists():
+        return None
+    conn = sqlite3.connect(path)
+    try:
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        has_tables = conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'").fetchone()[0] > 0
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    finally:
+        conn.close()
+    if version == SCHEMA_VERSION or not has_tables:
+        return None
+    count = 1
+    while (kept := path.with_name(f"{path.stem}-cu-{count}.db")).exists():
+        count += 1
+    path.replace(kept)
+    return kept
 
 
 @contextmanager

@@ -24,15 +24,16 @@ class Person:
     call_time: str
     memory: tuple[str, str, str | None] | None = None  # câu ngắn, cảm xúc, câu hỏi tiếp
     missed_days: tuple[int, ...] = field(default=())
+    family: str | None = None  # người nhà để soạn tin nhắn, không lưu số điện thoại
 
 
 PEOPLE = [
     Person("Hoa", "bà", 67, "Tăng huyết áp", "Thuốc A", 21, "08:00",
-           ("cháu ngoại sắp thi", "trung_tinh", "cháu thi xong chưa ạ")),
+           ("cháu ngoại sắp thi", "trung_tinh", "cháu thi xong chưa ạ"), family="con gái"),
     Person("Tư", "ông", 72, "Tăng huyết áp", "Thuốc B", 9, "09:00", ("mới trồng giàn mướp sau nhà", "vui", None)),
     Person("Sáu", "bà", 70, "Đái tháo đường", "Thuốc C", 13, "07:30", missed_days=(11, 12)),
     Person("Bình", "ông", 65, "Tăng huyết áp", "Thuốc A", 35, "16:00", ("hay đánh cờ với bạn đầu ngõ", "vui", None)),
-    Person("Mận", "bà", 74, "Suy tim", "Thuốc D", 6, "08:30", ("mới giỗ ông nhà tuần trước", "buon", None)),
+    Person("Mận", "bà", 74, "Suy tim", "Thuốc D", 6, "08:30", ("mới giỗ ông nhà tuần trước", "buon", None), family="con trai"),
     Person("Lâm", "ông", 69, "Đái tháo đường", "Thuốc C", 49, "10:00"),
     Person("Cúc", "bà", 63, "Tăng huyết áp", "Thuốc B", 14, "15:00", ("con gái sắp về thăm", "vui", "con gái bà về chơi chưa ạ")),
     Person("Hai Lúa", "ông", 78, "Bệnh phổi tắc nghẽn mạn tính", "Thuốc D", 28, "09:30"),
@@ -64,7 +65,7 @@ def _add_person(conn: sqlite3.Connection, p: Person, today: date) -> int:
     start = today - timedelta(days=p.day - 1)
     patient_id = db.insert(
         conn, "patients", name=p.name, pronoun=p.pronoun, age=p.age, condition=p.condition,
-        start_date=start.isoformat(), call_time=p.call_time,
+        start_date=start.isoformat(), call_time=p.call_time, family=p.family,
     )
     db.insert(conn, "prescriptions", patient_id=patient_id, drug=p.drug, dose="1 viên buổi sáng", days=90)
     service.create_schedule(conn, patient_id, start, time.fromisoformat(p.call_time))
