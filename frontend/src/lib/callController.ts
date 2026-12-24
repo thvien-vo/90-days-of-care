@@ -1,4 +1,4 @@
-import { ApiError, type Call, type CallApi, type Span } from "./api";
+import { ApiError, type Call, type CallApi, type Span, type TurnInput } from "./api";
 import type { Recorder } from "./recorder";
 import type { Ears, HearError, Mouth } from "./voice";
 
@@ -29,8 +29,10 @@ const HEAR_NOTICE: Record<HearError, string> = {
   mat_mang: "Không nhận được giọng nói vì mất mạng. Hãy gõ chữ bên dưới.",
   khong_co_micro: "Không tìm thấy micro. Hãy gõ chữ bên dưới.",
 };
-const NO_VOICE = "Máy này chưa có giọng đọc tiếng Việt, nên chỉ hiện chữ.";
+const NO_VOICE = "Máy này chưa có giọng đọc tiếng Việt, nên AI chỉ hiện chữ.";
+const EMERGENCY = "Nếu đang nguy cấp, gọi 115 ngay.";
 const SILENT_RETRIES = 2;
+const MAX_TEXT = 8000; // Cùng mức với máy chủ.
 
 interface Outgoing {
   text: string;
@@ -119,11 +121,36 @@ export class CallController {
   async hangUp(): Promise<void> {
     this.interrupt();
     try {
-      this.update({ call: await this.tools.api.end(this.snapshot.call.id) });
+      await this.sendUnsent();
+      this.update({ call: await this.tools.api.end(this.snapshot.call.id), pending: "" });
       this.finish();
     } catch (e) {
-      this.update({ phase: "cho_go", notice: `${message(e)}. Chưa kết thúc được, hãy bấm lại.` });
+      const phase = this.outgoing ? "loi_gui" : "cho_go";
+      this.update({ phase, partial: "", recording: false, notice: `${message(e)}. Chưa kết thúc được, hãy bấm lại. ${EMERGENCY}` });
     }
+  }
+
+  /** Lời kể chưa gửi được có thể là dấu hiệu khẩn, nên gửi nốt trước khi cúp máy. */
+  private async sendUnsent(): Promise<void> {
+    const out = this.outgoing;
+    if (!out) return;
+    try {
+      const call = await this.tools.api.turn(this.snapshot.call.id, this.toInput(out));
+      this.update({ call });
+    } catch (e) {
+      if (!(e instanceof ApiError) || (e.status !== 409 && e.status !== 400)) throw e; // 409, 400: máy chủ đã nhận hoặc đã đóng cuộc gọi.
+    }
+    this.outgoing = null;
+  }
+
+  private toInput(out: Outgoing): TurnInput {
+    return {
+      text: out.text.slice(0, MAX_TEXT),
+      expected_turn: this.snapshot.call.turn_no,
+      source: out.source,
+      timing: out.timing,
+      ai_timing: this.aiTiming,
+    };
   }
 
   close(): void {
@@ -192,13 +219,7 @@ export class CallController {
     this.update({ phase: "dang_gui", pending: out.text, partial: "", recording: false });
     const id = this.snapshot.call.id;
     try {
-      const call = await this.tools.api.turn(id, {
-        text: out.text,
-        expected_turn: this.snapshot.call.turn_no,
-        source: out.source,
-        timing: out.timing,
-        ai_timing: this.aiTiming,
-      });
+      const call = await this.tools.api.turn(id, this.toInput(out));
       if (out.clip) void this.upload(call, out.clip);
       if (round !== this.round) return;
       this.outgoing = null;
@@ -215,7 +236,7 @@ export class CallController {
           return this.begin();
         }
       }
-      this.update({ phase: "loi_gui", notice: `${message(e)}. Lời vừa rồi chưa gửi được.` });
+      this.update({ phase: "loi_gui", notice: `${message(e)}. Lời vừa rồi chưa gửi được. ${EMERGENCY}` });
       return;
     }
     await this.begin();

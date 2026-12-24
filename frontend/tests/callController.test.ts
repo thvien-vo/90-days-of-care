@@ -121,6 +121,26 @@ describe("CallController", () => {
     expect(controller.getSnapshot().phase).toBe("da_xong");
   });
 
+  it("đang mất mạng mà cúp máy thì gửi nốt lời kể rồi mới kết thúc", async () => {
+    const { controller, api } = setup([{ text: "Bà đau ngực", speechStart: null }]);
+    api.turn.mockRejectedValueOnce(new ApiError(0, "Mất kết nối"));
+    await controller.begin();
+    expect(controller.getSnapshot().notice).toContain("115");
+    api.turn.mockRejectedValueOnce(new ApiError(0, "Mất kết nối"));
+    await controller.hangUp();
+    expect(controller.getSnapshot()).toMatchObject({ phase: "loi_gui", pending: "Bà đau ngực" });
+    expect(api.end).not.toHaveBeenCalled();
+    await controller.hangUp();
+    expect(api.turn.mock.calls[2][1].text).toBe("Bà đau ngực");
+    expect(controller.getSnapshot().phase).toBe("da_xong");
+  });
+
+  it("nói rất dài thì cắt bớt, không kẹt cuộc gọi", async () => {
+    const { controller, api } = setup([{ text: "a ".repeat(9000), speechStart: null }]);
+    await controller.begin();
+    expect(api.turn.mock.calls[0][1].text.length).toBe(8000);
+  });
+
   it("cúp máy thì ngừng nghe", async () => {
     const { controller, api, cancel } = setup([]);
     void controller.begin();
