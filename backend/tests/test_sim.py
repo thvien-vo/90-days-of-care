@@ -85,10 +85,10 @@ def test_ket_qua_ghi_ro_la_mock(tmp_path):
     assert saved["is_mock"] is True and saved["model"] == "mock-tu-khoa" and saved["scores"]["wer"] is None
 
 
-def test_api_chua_chay_thi_tra_null():
+def test_api_chua_chay_thi_danh_sach_rong():
     from fastapi.testclient import TestClient
 
     from app.main import app
 
     with TestClient(app) as client:
-        assert client.get("/api/sim").json() == {"thi": None, "luyen_tap": None}
+        assert client.get("/api/sim").json() == {"thi": [], "thi_2": [], "luyen_tap": []}

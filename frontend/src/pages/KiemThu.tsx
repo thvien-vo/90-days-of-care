@@ -20,6 +20,7 @@ interface SimResult {
   is_mock: boolean;
   ran_at: string;
   distinct_cores: number;
+  seconds?: Record<string, { calls: number; median: number; p95: number }> | null;
   targets: { red_missed: number; level_accuracy: number; f1: number; wer: number };
   scores: {
     total: number;
@@ -33,11 +34,13 @@ interface SimResult {
   };
   wrong: WrongCase[];
 }
-type SetName = "thi" | "luyen_tap";
+type SetName = "thi_2" | "thi" | "luyen_tap";
+type Results = Record<SetName, SimResult[]>;
 
 const SETS: { id: SetName; label: string }[] = [
-  { id: "thi", label: "Bộ thi 200 người" },
-  { id: "luyen_tap", label: "Bộ luyện tập 40 người" },
+  { id: "thi_2", label: "Bộ thi mới" },
+  { id: "thi", label: "Bộ thi cũ" },
+  { id: "luyen_tap", label: "Bộ luyện tập" },
 ];
 const GROUPS: Record<string, string> = {
   lan_man: "Kể lan man",
@@ -49,16 +52,18 @@ const number = (v: number, digits: number) => v.toLocaleString("vi-VN", { minimu
 const percent = (v: number) => `${number(v * 100, 1)}%`;
 
 export function KiemThu() {
-  const [data, setData] = useState<Record<SetName, SimResult | null> | null>(null);
+  const [data, setData] = useState<Results | null>(null);
   const [error, setError] = useState("");
-  const [chosen, setChosen] = useState<SetName>("thi");
+  const [chosen, setChosen] = useState<SetName>("thi_2");
+  const [config, setConfig] = useState(0);
   useEffect(() => {
-    request<Record<SetName, SimResult | null>>("/sim").then(setData, (e: Error) => setError(e.message));
+    request<Results>("/sim").then(setData, (e: Error) => setError(e.message));
   }, []);
 
   if (error) return <p className="notice notice-red" role="alert">{error}</p>;
   if (!data) return <p>Đang tải kết quả.</p>;
-  const result = data[chosen];
+  const results = data[chosen];
+  const result = results[Math.min(config, results.length - 1)];
   return (
     <>
       <div className="page-head">
@@ -68,14 +73,26 @@ export function KiemThu() {
         </div>
         <div className="row" role="group" aria-label="Chọn bộ">
           {SETS.map((s) => (
-            <button key={s.id} aria-pressed={chosen === s.id} className={chosen === s.id ? "primary" : ""} onClick={() => setChosen(s.id)}>
+            <button key={s.id} aria-pressed={chosen === s.id} className={chosen === s.id ? "primary" : ""} onClick={() => {
+              setChosen(s.id);
+              setConfig(0);
+            }}>
               {s.label}
             </button>
           ))}
         </div>
       </div>
+      {results.length > 1 && (
+        <div className="row configs" role="group" aria-label="Chọn cấu hình">
+          {results.map((r, i) => (
+            <button key={r.model} aria-pressed={r === result} className={r === result ? "primary" : ""} onClick={() => setConfig(i)}>
+              {r.is_mock ? "Chỉ từ khóa" : `Từ khóa và ${r.model}`}
+            </button>
+          ))}
+        </div>
+      )}
       {result ? (
-        <Result key={chosen} result={result} />
+        <Result key={`${chosen}-${result.model}`} result={result} />
       ) : (
         <p className="notice">
           Chưa đo. Chạy trong thư mục backend: <code>.venv\Scripts\python -m app.sim.run {chosen}</code>
@@ -98,11 +115,12 @@ function Result({ result }: { result: SimResult }) {
     <>
       {result.is_mock && (
         <p className="notice">
-          <strong>Chạy bằng mô hình giả lập.</strong> Điểm này chỉ để kiểm tra phần mềm, không phải chất lượng AI.
+          <strong>Chỉ chạy bằng từ khóa, chưa có mô hình AI.</strong> Điểm này không phải chất lượng AI.
         </p>
       )}
       <p className="run-info">
         Mô hình <strong>{result.model}</strong>, chạy lúc {dateTime(result.ran_at)}. {s.total} người, ghép từ {result.distinct_cores} mẫu ca.
+        {result.seconds?.extract && <> {speed(result.seconds.extract)}</>}
       </p>
       <dl className="scoreboard">
         {rows.map((r) => (
@@ -132,6 +150,13 @@ function Result({ result }: { result: SimResult }) {
       </details>
     </>
   );
+}
+
+const MAX_LIVE_SECONDS = 4;
+
+function speed({ median, p95 }: { median: number; p95: number }) {
+  const slow = p95 > MAX_LIVE_SECONDS ? " Quá chậm để gọi trực tiếp." : "";
+  return `Hiểu một câu mất ${number(median, 1)} giây, 95% số câu dưới ${number(p95, 1)} giây.${slow}`;
 }
 
 /** Ca Đỏ bị sót lên đầu, rồi ca xếp sai mức, rồi ca chỉ bóc thiếu thông tin. */
