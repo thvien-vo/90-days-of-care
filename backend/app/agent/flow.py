@@ -262,9 +262,9 @@ def _acknowledge(state: CallState, turn: TurnExtraction) -> str:
         return state.say(speech.ACK_REASON[turn.reason.value.value])
     if state.slot == "sad":
         return state.say(speech.CHEER)
-    if turn.symptoms or state.slot in ("onset", "after_med"):
+    if turn.symptoms and state.slot not in ("onset", "after_med"):
         return "Dạ cháu ghi lại rồi ạ."
-    return {"consent": "Dạ cháu cảm ơn ạ.", "meds": "Dạ vâng ạ.", "memory": "Dạ cháu cảm ơn {p} đã kể ạ.", "chat": "Dạ nghe thích quá ạ."}.get(
+    return {"onset": "Dạ vâng ạ.", "after_med": "Dạ cháu hiểu rồi ạ.", "consent": "Dạ cháu cảm ơn ạ.", "meds": "Dạ vâng ạ.", "memory": "Dạ cháu cảm ơn {p} đã kể ạ.", "chat": "Dạ nghe thích quá ạ."}.get(
         state.slot, ""
     ).format(p=state.pronoun)
 
