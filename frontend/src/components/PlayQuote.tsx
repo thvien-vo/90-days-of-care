@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { audioUrl } from "../lib/api";
 import { callTime } from "../lib/format";
 import type { Evidence } from "../lib/nurse";
+import { Icon } from "./Icon";
 
 let playing: HTMLAudioElement | null = null;
 const LEAD_MS = 300; // Mở sớm một chút để không mất chữ đầu.
 
 /** Phát đúng đoạn người bệnh kể, tính từ start_ms và end_ms của lượt nói. */
-export function PlayQuote({ evidence, label }: { evidence: Evidence; label: string }) {
+export function PlayQuote({ evidence, label, big }: { evidence: Evidence; label: string; big?: boolean }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [state, setState] = useState<"dung" | "phat" | "loi">("dung");
   const { clip } = evidence;
@@ -29,8 +30,9 @@ export function PlayQuote({ evidence, label }: { evidence: Evidence; label: stri
   }
 
   return (
-    <button className="play" onClick={toggle} aria-label={`${state === "phat" ? "Dừng" : "Nghe"}: ${label}`}>
-      {state === "phat" ? "■ Dừng" : state === "loi" ? "Không phát được, thử lại" : `▶ Nghe đoạn ${callTime(evidence.start_ms)}`}
+    <button className={big ? "play play-big" : "play"} onClick={toggle} aria-label={`${state === "phat" ? "Dừng" : "Nghe"}: ${label}`}>
+      <Icon name={state === "phat" ? "stop" : "play"} size={big ? 26 : 18} />
+      {state === "phat" ? "Dừng" : state === "loi" ? "Không phát được, thử lại" : `Nghe đoạn kể, phút ${callTime(evidence.start_ms)}`}
     </button>
   );
 }

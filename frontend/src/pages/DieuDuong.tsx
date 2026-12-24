@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Blister } from "../components/Blister";
+import { Bubble } from "../components/Bubble";
 import { LevelBadge } from "../components/LevelBadge";
 import { PlayQuote } from "../components/PlayQuote";
 import type { Level } from "../lib/api";
-import { capital, clock, dateTime, dayMonth, LEVEL_TEXT, waited } from "../lib/format";
+import { capital, dateTime, dayMonth, LEVEL_TEXT, waited } from "../lib/format";
 import { nurseApi, type CallRecord, type PatientDetail, type Queue, type Reason, type Waiting } from "../lib/nurse";
 
 const REFRESH_MS = 2000;
@@ -33,16 +35,15 @@ export function DieuDuong({ patientId }: { patientId: number | null }) {
   }, [refresh]);
 
   if (!queue) return error ? <p className="notice notice-red" role="alert">{error}</p> : <p>Đang tải danh sách.</p>;
+  const [first, ...rest] = queue.waiting;
   const selected = queue.waiting.find((w) => w.patient_id === patientId);
-  const red = queue.waiting.filter((w) => w.level === "do").length;
+  const row = (id: number) => ({ id, selected: id === patientId });
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>Ai cần gọi trước</h1>
-          <p>
-            {queue.waiting.length === 0 ? "Chưa có ai cần gọi." : `${queue.waiting.length} người đang chờ${red ? `, ${red} ca Đỏ` : ""}.`} Tự cập nhật.
-          </p>
+          <h1>{first ? `Gọi ${first.name} trước` : "Chưa có ai cần gọi"}</h1>
+          <p>{queue.waiting.length > 0 && `${queue.waiting.length} người đang chờ. `}Danh sách tự cập nhật.</p>
         </div>
         <label className="staff">
           Người trực
@@ -54,20 +55,33 @@ export function DieuDuong({ patientId }: { patientId: number | null }) {
         </label>
       </div>
       {error && <p className="notice notice-red" role="alert">{error}</p>}
-      <div className="nurse-page">
+      <div className="nurse-page" data-open={patientId !== null}>
         <div className="queue">
-          <ol>
-            {queue.waiting.map((w) => (
-              <WaitingRow key={w.patient_id} item={w} now={queue.now} selected={w.patient_id === patientId} />
-            ))}
-          </ol>
+          {first && <FirstCard key={first.patient_id} item={first} now={queue.now} selected={first.patient_id === patientId} />}
+          {rest.length > 0 && (
+            <section>
+              <h2>Gọi tiếp theo</h2>
+              <ol className="next-list">
+                {rest.map((w) => (
+                  <li key={w.patient_id}>
+                    <LevelBadge level={w.level} />
+                    <div>
+                      <PatientLink {...row(w.patient_id)} name={w.name} /> <strong>{w.reasons[0]?.text}</strong>
+                      {w.reasons[0]?.quote && <q>{w.reasons[0].quote}</q>}
+                    </div>
+                    <span className="waited">{waitText(w, queue.now)}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
           {queue.handled.length > 0 && (
             <section>
               <h2>Đã gọi</h2>
               <ul className="quiet-list">
                 {queue.handled.map((h) => (
                   <li key={h.patient_id}>
-                    <PatientLink id={h.patient_id} name={h.name} selected={h.patient_id === patientId} />
+                    <PatientLink {...row(h.patient_id)} name={h.name} />
                     <span>
                       {h.by}, {dateTime(h.at)}
                     </span>
@@ -81,7 +95,7 @@ export function DieuDuong({ patientId }: { patientId: number | null }) {
             <ul className="quiet-list">
               {queue.stable.map((s) => (
                 <li key={s.patient_id}>
-                  <PatientLink id={s.patient_id} name={s.name} selected={s.patient_id === patientId} />
+                  <PatientLink {...row(s.patient_id)} name={s.name} />
                   <LevelBadge level={s.level} />
                   <span>
                     {s.reasons[0]}. Gọi {dateTime(s.at)}
@@ -91,58 +105,66 @@ export function DieuDuong({ patientId }: { patientId: number | null }) {
             </ul>
           </section>
         </div>
-        {patientId ? (
-          <Detail key={patientId} id={patientId} staff={staff} waiting={selected} onDone={refresh} />
-        ) : (
-          <p className="detail-empty">Bấm vào tên người bệnh để xem các cuộc gọi, lịch 90 ngày và ghi chú.</p>
-        )}
+        {patientId !== null && <Detail key={patientId} id={patientId} staff={staff} waiting={selected} onDone={refresh} />}
       </div>
     </>
   );
 }
 
+const waitText = (w: Waiting, now: string) => (w.in_call ? "đang trong cuộc gọi" : waited(w.since, now));
+
 function PatientLink({ id, name, selected }: { id: number; name: string; selected: boolean }) {
   return (
     <a href={`#/dieu-duong?bn=${id}`} aria-current={selected ? "true" : undefined}>
-      <strong>{capital(name)}</strong>
+      {capital(name)}
     </a>
   );
 }
 
-function WaitingRow({ item, now, selected }: { item: Waiting; now: string; selected: boolean }) {
+/** Người cần gọi trước nhất: thẻ lớn, dải màu theo mức, lý do và nút nghe đoạn kể. */
+function FirstCard({ item, now, selected }: { item: Waiting; now: string; selected: boolean }) {
   return (
-    <li className={`waiting waiting-${item.level}`} data-selected={selected}>
-      <div className="waiting-head">
+    <article className={`card first first-${item.level}`}>
+      <header>
         <LevelBadge level={item.level} />
-        <PatientLink id={item.patient_id} name={item.name} selected={selected} />
-        <span>
-          {item.age} tuổi, {item.condition.toLowerCase()}
-        </span>
-        <strong className="waited">{item.in_call ? "đang trong cuộc gọi" : waited(item.since, now)}</strong>
+        <strong className="plate">{waitText(item, now)}</strong>
+      </header>
+      <div className="first-body">
+        <div className="first-who">
+          <h2>{capital(item.name)}</h2>
+          <p>
+            {item.age} tuổi, {item.condition.toLowerCase()}
+          </p>
+          {!selected && (
+            <a className="button primary" href={`#/dieu-duong?bn=${item.patient_id}`}>
+              Mở hồ sơ để ghi đã gọi
+            </a>
+          )}
+        </div>
+        <ul className="reasons">
+          {item.reasons.map((r, i) => (
+            <ReasonLine key={i} reason={r} />
+          ))}
+        </ul>
       </div>
-      <ul className="reasons">
-        {item.reasons.map((r, i) => (
-          <ReasonLine key={i} reason={r} />
-        ))}
-      </ul>
       {item.changed && (
         <p className="changed">
           {item.changed.staff} đã đổi mức lúc {dateTime(item.changed.at)}: {item.changed.detail}
         </p>
       )}
-    </li>
+    </article>
   );
 }
 
 function ReasonLine({ reason }: { reason: Reason }) {
   return (
     <li>
-      <strong>{reason.text}</strong>
-      {reason.quote && <q>{reason.quote}</q>}
+      <h3>{reason.text}</h3>
+      {reason.quote && <Bubble from="nguoi_benh">“{reason.quote}”</Bubble>}
       {reason.evidence?.clip ? (
-        <PlayQuote evidence={reason.evidence} label={reason.text} />
+        <PlayQuote evidence={reason.evidence} label={reason.text} big />
       ) : (
-        reason.evidence && <span className="no-audio">Không có ghi âm cho đoạn này</span>
+        reason.evidence && <span>Không có ghi âm cho đoạn này</span>
       )}
     </li>
   );
@@ -166,11 +188,14 @@ function Detail({ id, staff, waiting, onDone }: { id: number; staff: string; wai
     await Promise.all([load(), onDone()]);
   }
 
-  if (!detail) return <p className="detail-empty">{message || "Đang tải."}</p>;
+  if (!detail) return <p className="detail">{message || "Đang tải."}</p>;
   return (
     <article className="detail">
       <header>
-        <h2>{capital(detail.name)}</h2>
+        <a className="close" href="#/dieu-duong">
+          Đóng hồ sơ
+        </a>
+        <h2>Hồ sơ {detail.name}</h2>
         <p>
           {detail.age} tuổi, {detail.condition.toLowerCase()}. {detail.prescriptions.map((p) => `${p.drug}, ${p.dose}`).join("; ")}.
         </p>
@@ -292,16 +317,7 @@ function Actions(props: {
   );
 }
 
-const STATUS_TEXT: Record<string, string> = {
-  hoan_thanh: "đã gọi",
-  lo: "lỡ",
-  hen_lai: "hẹn lại",
-  cho_goi: "sắp gọi",
-  dang_goi: "đang gọi",
-};
-
 function Schedule({ detail }: { detail: PatientDetail }) {
-  const byDay = new Map(detail.schedule.map((s) => [s.day, s])); // Cùng ngày thì cuộc sau thay cuộc hẹn lại.
   const count = (status: string) => detail.schedule.filter((s) => s.status === status).length;
   const next = detail.schedule.find((s) => s.status === "cho_goi" && s.day >= detail.today_day);
   return (
@@ -311,29 +327,7 @@ function Schedule({ detail }: { detail: PatientDetail }) {
         Đã gọi {count("hoan_thanh")}, lỡ {count("lo")}, hẹn lại {count("hen_lai")}, sắp gọi {count("cho_goi")}.
         {next && ` Cuộc tới: ${dateTime(next.at)}.`}
       </p>
-      <ol className="days">
-        {Array.from({ length: 90 }, (_, i) => i + 1).map((day) => {
-          const call = byDay.get(day);
-          const text = day === 90 ? "tái khám" : call ? `${STATUS_TEXT[call.status]}, ${clock(call.at)}, ${call.minutes} phút` : "không gọi";
-          return (
-            <li
-              key={day}
-              className={day === 90 ? "day day-revisit" : call ? `day day-${call.status}` : "day"}
-              aria-current={day === detail.today_day ? "date" : undefined}
-              title={`Ngày ${day}: ${text}`}
-            >
-              {day}
-            </li>
-          );
-        })}
-      </ol>
-      <ul className="legend">
-        <li><span className="day day-hoan_thanh" /> Đã gọi</li>
-        <li><span className="day day-lo" /> Lỡ</li>
-        <li><span className="day day-hen_lai" /> Hẹn lại</li>
-        <li><span className="day day-cho_goi" /> Sắp gọi</li>
-        <li><span className="day day-revisit" /> Tái khám</li>
-      </ul>
+      <Blister schedule={detail.schedule} today={detail.today_day} />
     </section>
   );
 }
