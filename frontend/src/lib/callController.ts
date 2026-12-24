@@ -27,6 +27,7 @@ const HEAR_NOTICE: Record<HearError, string> = {
   khong_ho_tro: "Trình duyệt này không nhận được giọng nói. Hãy gõ chữ bên dưới, hoặc mở bằng Chrome.",
   bi_tu_choi: "Micro đang bị chặn. Bấm biểu tượng cạnh thanh địa chỉ để cho phép, hoặc gõ chữ bên dưới.",
   mat_mang: "Không nhận được giọng nói vì mất mạng. Hãy gõ chữ bên dưới.",
+  may_chu_loi: "Bộ nghe trên máy chưa chạy được. Hãy gõ chữ bên dưới.",
   khong_co_micro: "Không tìm thấy micro. Hãy gõ chữ bên dưới.",
 };
 const NO_VOICE = "Máy này chưa có giọng đọc tiếng Việt, nên AI chỉ hiện chữ.";
@@ -84,7 +85,7 @@ export class CallController {
     this.update({ phase: "dang_noi", partial: "", pending: "" });
     const start = this.ms();
     if (line && this.tools.mouth) {
-      const spoken = await this.tools.mouth.speak(line.text);
+      const spoken = await this.tools.mouth.speak({ callId: call.id, turnNo: line.turn_no, text: line.text });
       if (round !== this.round) return;
       if (!spoken) this.update({ notice: this.snapshot.notice || NO_VOICE });
     }
@@ -157,6 +158,7 @@ export class CallController {
     this.closed = true;
     this.interrupt();
     this.recorder?.close();
+    this.tools.ears?.close?.();
   }
 
   canType(): boolean {
@@ -175,7 +177,7 @@ export class CallController {
     }
     const listenStart = this.ms();
     this.update({ phase: "dang_nghe", partial: "", recording });
-    const session = this.tools.ears.listen((partial) => round === this.round && this.update({ partial }));
+    const session = this.tools.ears.listen((partial) => round === this.round && this.update({ partial }), this.snapshot.call.id);
     this.stopListening = session.cancel;
     const heard = await session.done;
     if (round !== this.round) return;
@@ -258,6 +260,7 @@ export class CallController {
   }
 
   private finish(): void {
+    this.tools.ears?.close?.();
     this.recorder?.close();
     this.recorder = null;
     this.update({ phase: "da_xong", partial: "", pending: "", recording: false });

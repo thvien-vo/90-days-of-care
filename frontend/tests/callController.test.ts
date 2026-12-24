@@ -31,7 +31,7 @@ function setup(heard: HearResult[], call = makeCall(), after: Partial<Call> = { 
   let clock = 1000;
   const queue = [...heard];
   const cancel = vi.fn();
-  const recorder = { start: vi.fn(async () => {}), stop: vi.fn(() => new Blob(["x"])), close: vi.fn() };
+  const recorder = { start: vi.fn(async () => {}), soFar: vi.fn(() => null), stop: vi.fn(() => new Blob(["x"])), close: vi.fn() };
   const turn = vi.fn(async (_id: number, input: TurnInput) => reply(call, input, after));
   const api = {
     turn, get: vi.fn(async () => call), end: vi.fn(async () => ({ ...call, finished: true })),

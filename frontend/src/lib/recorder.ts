@@ -11,12 +11,14 @@ registerProcessor("tap", Tap);`;
 
 export interface Recorder {
   start(): Promise<void>;
+  /** Tiếng đã ghi tới lúc này, vẫn ghi tiếp. */
+  soFar(): Blob | null;
   stop(): Blob | null;
   close(): void;
 }
 
-/** Ghi âm từng lượt nói. Micro chỉ được mở khi người bệnh đã đồng ý. */
-export function createRecorder(): Recorder {
+/** Ghi tiếng từng lượt nói. onLevel báo độ to của từng mẩu nhỏ, để biết lúc nào người bệnh nói xong. */
+export function createRecorder(onLevel?: (rms: number, ms: number) => void): Recorder {
   let context: AudioContext | null = null;
   let stream: MediaStream | null = null;
   let chunks: Float32Array[] | null = null;
@@ -35,28 +37,37 @@ export function createRecorder(): Recorder {
     await context.audioWorklet.addModule(url);
     URL.revokeObjectURL(url);
     const tap = new AudioWorkletNode(context, "tap", { numberOfOutputs: 0 });
-    tap.port.onmessage = (e: MessageEvent<Float32Array>) => chunks?.push(e.data);
+    tap.port.onmessage = (e: MessageEvent<Float32Array>) => {
+      if (!chunks) return;
+      chunks.push(e.data);
+      onLevel?.(Math.sqrt(e.data.reduce((sum, v) => sum + v * v, 0) / e.data.length), (e.data.length / tap.context.sampleRate) * 1000);
+    };
     context.createMediaStreamSource(media).connect(tap);
   }
 
+  function soFar() {
+    if (!chunks?.length || !context) return null;
+    const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
+    let at = 0;
+    for (const c of chunks) {
+      all.set(c, at);
+      at += c.length;
+    }
+    const rate = Math.min(context.sampleRate, WAV_RATE);
+    return new Blob([encodeWav(downsample(all, context.sampleRate), rate)], { type: "audio/wav" });
+  }
+
   return {
+    soFar,
     async start() {
       await open();
       await context?.resume();
       chunks = [];
     },
     stop() {
-      const recorded = chunks;
+      const wav = soFar();
       chunks = null;
-      if (!recorded?.length || !context) return null;
-      const all = new Float32Array(recorded.reduce((n, c) => n + c.length, 0));
-      let at = 0;
-      for (const c of recorded) {
-        all.set(c, at);
-        at += c.length;
-      }
-      const rate = Math.min(context.sampleRate, WAV_RATE);
-      return new Blob([encodeWav(downsample(all, context.sampleRate), rate)], { type: "audio/wav" });
+      return wav;
     },
     close() {
       closed = true;

@@ -49,11 +49,15 @@ def info():
     return {
         "simulated": True,
         "rules_status": RULES_STATUS,
-        "stt": {"name": a.stt.name, "in_browser": a.stt.runs_in_browser},
-        "tts": {"name": a.tts.name, "in_browser": a.tts.runs_in_browser},
+        "stt": {"name": a.stt.name, "in_browser": a.stt.runs_in_browser, "on_server": _on_server(a.stt)},
+        "tts": {"name": a.tts.name, "in_browser": a.tts.runs_in_browser, "on_server": _on_server(a.tts)},
         "llm": {"name": a.llm.name, "model": a.llm.model},
         "ocr": {"name": a.ocr.name},
     }
+
+
+def _on_server(service) -> bool:
+    return service.name != "mock" and not service.runs_in_browser
 
 
 @app.get("/api/{path:path}", include_in_schema=False)

@@ -185,7 +185,7 @@ function CallNotes() {
   const { info } = useCare();
   return (
     <div className="call-notes">
-      <p>Dữ liệu giả lập.{info.stt.in_browser && " Chrome gửi tiếng nói tới máy chủ của Google để chuyển thành chữ. Chỉ nói nội dung giả lập."}</p>
+      <p>Dữ liệu giả lập.{info.stt.in_browser && " Chrome gửi tiếng nói tới máy chủ của Google để chuyển thành chữ. Chỉ nói nội dung giả lập."}{info.stt.on_server && " Tiếng nói được chuyển thành chữ ở máy chủ của hệ thống, chưa đồng ý ghi âm thì không lưu."}</p>
       {info.tts.in_browser && <VoiceHelp />}
     </div>
   );

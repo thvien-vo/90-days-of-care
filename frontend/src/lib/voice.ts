@@ -1,16 +1,25 @@
 /** Nghe và đọc tiếng Việt bằng tính năng có sẵn của Chrome. */
 
-export type HearError = "khong_ho_tro" | "bi_tu_choi" | "mat_mang" | "khong_co_micro";
+export type HearError = "khong_ho_tro" | "bi_tu_choi" | "mat_mang" | "khong_co_micro" | "may_chu_loi";
 export type HearResult = { text: string; speechStart: number | null } | { error: HearError };
 
 export interface Ears {
   supported: boolean;
-  listen(onPartial: (text: string) => void): { done: Promise<HearResult>; cancel: () => void };
+  listen(onPartial: (text: string) => void, callId: number): { done: Promise<HearResult>; cancel: () => void };
+  /** Hết cuộc gọi thì trả micro. */
+  close?(): void;
+}
+
+/** Câu của AI cần đọc. */
+export interface Line {
+  callId: number;
+  turnNo: number;
+  text: string;
 }
 
 export interface Mouth {
   /** Đọc xong thì trả true. Máy không có giọng tiếng Việt thì trả false. */
-  speak(text: string): Promise<boolean>;
+  speak(line: Line): Promise<boolean>;
   stop(): void;
 }
 
@@ -96,7 +105,7 @@ export async function hasVietnameseVoice(): Promise<boolean> {
 }
 
 export const chromeMouth: Mouth = {
-  async speak(text) {
+  async speak({ text }) {
     if (!("speechSynthesis" in window)) return false;
     const voice = await vietnameseVoice();
     if (!voice) return false;

@@ -4,6 +4,7 @@ import { useCare } from "../lib/care";
 import { CallController, type Phase } from "../lib/callController";
 import { createRecorder } from "../lib/recorder";
 import { useStickToEnd } from "../lib/useStickToEnd";
+import { createServerEars, serverMouth } from "../lib/serverVoice";
 import { chromeEars, chromeMouth } from "../lib/voice";
 import { ChatHead } from "./ChatHead";
 import { Clock } from "./Clock";
@@ -23,19 +24,18 @@ const TURN: Record<Phase, { who: "ai" | "pt"; moving: boolean; text: (name: stri
 
 export function InCall({ patient, call: firstCall, startedAt, onEnd, onClose }: { patient: PatientSummary; call: Call; startedAt: number; onEnd: () => void; onClose: () => void }) {
   const { info } = useCare();
-  const { in_browser: hears } = info.stt;
-  const { in_browser: speaks } = info.tts;
+  const hears = info.stt.in_browser || info.stt.on_server;
   const controller = useMemo(
     () =>
       new CallController(firstCall, {
         api: callApi,
-        ears: hears ? chromeEars : null,
-        mouth: speaks ? chromeMouth : null,
+        ears: info.stt.on_server ? createServerEars() : info.stt.in_browser ? chromeEars : null,
+        mouth: info.tts.on_server ? serverMouth : info.tts.in_browser ? chromeMouth : null,
         createRecorder,
         now: () => performance.now(),
         wait: (ms) => new Promise((r) => setTimeout(r, ms)),
       }),
-    [firstCall, hears, speaks],
+    [firstCall, info],
   );
   const { call, phase, partial, micOn, recording, notice, pending } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [draft, setDraft] = useState("");

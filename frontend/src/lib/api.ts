@@ -3,8 +3,9 @@ export type Level = "xanh" | "vang" | "nghi_do" | "do";
 export interface Info {
   simulated: boolean;
   rules_status: string;
-  stt: { name: string; in_browser: boolean };
-  tts: { name: string; in_browser: boolean };
+  /** in_browser: Chrome làm. on_server: máy chủ làm. Cả hai đều không thì chỉ có chữ. */
+  stt: { name: string; in_browser: boolean; on_server: boolean };
+  tts: { name: string; in_browser: boolean; on_server: boolean };
   llm: { name: string; model: string };
   ocr: { name: string };
 }
@@ -84,6 +85,7 @@ export function send<T>(path: string, body: unknown = {}, method = "POST"): Prom
   return request<T>(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
+export const speechUrl = (callId: number, turnNo: number) => `/api/calls/${callId}/speech/${turnNo}`;
 export const audioUrl = (callId: number, turnNo: number) => `/api/calls/${callId}/audio/${turnNo}`;
 
 export const callApi = {
@@ -94,6 +96,8 @@ export const callApi = {
   decline: (patientId: number) => send<{ alert_created: boolean }>(`/patients/${patientId}/decline`),
   turn: (id: number, input: TurnInput) => send<Call>(`/calls/${id}/turns`, input),
   end: (id: number) => send<Call>(`/calls/${id}/end`),
+  /** Nghe ở máy chủ. Tiếng chỉ dùng để đổi thành chữ, không lưu. */
+  transcribe: (id: number, wav: Blob) => request<{ text: string }>(`/calls/${id}/transcribe`, { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav }),
   uploadAudio: (id: number, turnNo: number, clipStartMs: number, wav: Blob) =>
     request(`/calls/${id}/audio/${turnNo}?clip_start_ms=${Math.round(clipStartMs)}`, {
       method: "PUT",
