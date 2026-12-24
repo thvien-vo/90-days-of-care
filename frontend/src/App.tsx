@@ -4,10 +4,12 @@ import { useRoute } from "./lib/useRoute";
 import { DieuDuong } from "./pages/DieuDuong";
 import { GoiDien } from "./pages/GoiDien";
 import { KiemThu } from "./pages/KiemThu";
+import { Radar } from "./pages/Radar";
 
 const PAGES = [
   { id: "goi-dien", label: "Gọi điện" },
   { id: "dieu-duong", label: "Điều dưỡng" },
+  { id: "radar", label: "Radar" },
   { id: "kiem-thu", label: "Kiểm thử" },
 ];
 
@@ -44,6 +46,7 @@ export function App() {
         {info && page === "goi-dien" && <GoiDien key={params.get("bn")} info={info} patientId={Number(params.get("bn")) || null} />}
         {info && page === "dieu-duong" && <DieuDuong patientId={Number(params.get("bn")) || null} />}
         {info && page === "kiem-thu" && <KiemThu />}
+        {info && page === "radar" && <Radar />}
       </main>
       {info && (
         <footer>

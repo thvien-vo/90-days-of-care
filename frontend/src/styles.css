@@ -181,3 +181,15 @@ tbody th { font-weight: 400; }
 .run-info { margin-top: 14px; }
 .groups { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 8px 0 28px; }
 code { background: var(--wash); padding: 2px 6px; border-radius: 5px; }
+
+/* Radar */
+.radar-page { display: grid; gap: 40px; margin-top: 28px; }
+.radar-detail { display: grid; gap: 14px; }
+.radar-detail .table-wrap { margin: 0; }
+.radar-detail h2 { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.radar-detail h2 .fail { font-size: 17px; }
+.formula { font-variant-numeric: tabular-nums; }
+.checks { display: grid; gap: 8px; }
+.pairs tr[data-selected="true"] { background: var(--wash); }
+.link { min-height: 32px; padding: 0; border: 0; background: none; text-decoration: underline; text-align: left; }
+.link:hover:not(:disabled) { background: none; text-decoration-thickness: 2px; }
