@@ -1,0 +1,56 @@
+import { useEffect, useState } from "react";
+import { request, type Info } from "./lib/api";
+import { useRoute } from "./lib/useRoute";
+import { GoiDien } from "./pages/GoiDien";
+
+const PAGES = [{ id: "goi-dien", label: "Gọi điện" }];
+
+export function App() {
+  const { page, params } = useRoute();
+  const [info, setInfo] = useState<Info | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    request<Info>("/info").then(setInfo, (e: Error) => setError(e.message));
+  }, []);
+
+  return (
+    <>
+      <header className="top">
+        <a className="brand" href="#/goi-dien">
+          90 Days of Care
+        </a>
+        <nav aria-label="Trang">
+          {PAGES.map((p) => (
+            <a key={p.id} href={`#/${p.id}`} aria-current={page === p.id ? "page" : undefined}>
+              {p.label}
+            </a>
+          ))}
+        </nav>
+        <strong className="simulated">Dữ liệu giả lập</strong>
+      </header>
+      <main>
+        {error && (
+          <p className="notice notice-red" role="alert">
+            {error}. Hãy kiểm tra máy chủ rồi tải lại trang.
+          </p>
+        )}
+        {info && page === "goi-dien" && <GoiDien key={params.get("bn")} info={info} patientId={Number(params.get("bn")) || null} />}
+      </main>
+      {info && (
+        <footer>
+          <span>
+            Quy tắc y tế: <strong>{info.rules_status}</strong>
+          </span>
+          <span>
+            Nghe: {serviceName(info.stt.name)} · Nói: {serviceName(info.tts.name)} · Hiểu lời kể: {info.llm.name === "mock" ? "giả lập bằng từ khóa" : info.llm.model}
+          </span>
+        </footer>
+      )}
+    </>
+  );
+}
+
+function serviceName(name: string) {
+  return { mock: "giả lập", browser: "Chrome", vnpt: "VNPT SmartVoice" }[name] ?? name;
+}
