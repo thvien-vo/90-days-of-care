@@ -26,25 +26,22 @@ const NAV: { to: string; label: string; icon: IconName; color: string }[] = [
 
 export function App() {
   return (
-    <>
-      <CareProvider>
-        {({ ready, error, retry }) =>
-          ready ? (
-            <Shell error={error} retry={retry} />
-          ) : (
-            <div className="app">
-              <nav className="side" aria-label="Trang">
-                <span className="logo">90 Days of Care</span>
-              </nav>
-              <main className="main">
-                <div className="feed">{error ? <Failed message={error} onRetry={retry} /> : <Skeleton rows={4} />}</div>
-              </main>
-            </div>
-          )
-        }
-      </CareProvider>
-      <Toasts />
-    </>
+    <CareProvider>
+      {({ ready, error, retry }) =>
+        ready ? (
+          <Shell error={error} retry={retry} />
+        ) : (
+          <div className="app">
+            <nav className="side" aria-label="Trang">
+              <span className="logo">90 Days of Care</span>
+            </nav>
+            <main className="main">
+              <div className="feed">{error ? <Failed message={error} onRetry={retry} /> : <Skeleton rows={4} />}</div>
+            </main>
+          </div>
+        )
+      }
+    </CareProvider>
   );
 }
 
@@ -82,6 +79,7 @@ function Shell({ error, retry }: { error: string; retry: () => void }) {
             {error}. Số liệu có thể đã cũ. <button onClick={retry}>Thử lại</button>
           </p>
         )}
+        <Toasts inFlow={nav === "/cuoc-goi"} />
         {content}
       </main>
     </div>

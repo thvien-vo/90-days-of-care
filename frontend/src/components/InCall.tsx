@@ -3,6 +3,7 @@ import { callApi, type Call, type PatientSummary } from "../lib/api";
 import { useCare } from "../lib/care";
 import { CallController, type Phase } from "../lib/callController";
 import { createRecorder } from "../lib/recorder";
+import { useStickToEnd } from "../lib/useStickToEnd";
 import { chromeEars, chromeMouth } from "../lib/voice";
 import { ChatHead } from "./ChatHead";
 import { Clock } from "./Clock";
@@ -45,9 +46,7 @@ export function InCall({ patient, call: firstCall, startedAt, onEnd, onClose }: 
     void controller.begin();
     return () => controller.close();
   }, [controller]);
-  useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [call.turns.length, partial, pending, notice, phase]);
+  useStickToEnd(log, [call.turns.length, partial, pending, notice, phase]);
   const end = useRef(onEnd);
   end.current = onEnd;
   useEffect(() => {

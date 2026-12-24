@@ -14,6 +14,7 @@ import { useCare } from "../lib/care";
 import { capital, clock, dateTime, fullTime, OUTCOME_TEXT, shortTime } from "../lib/format";
 import type { CallRecord } from "../lib/nurse";
 import { toast, toastError } from "../lib/toast";
+import { useStickToEnd } from "../lib/useStickToEnd";
 
 interface Live {
   id: number;
@@ -195,9 +196,7 @@ function LastCall({ patient, busy, onAnswer, onCallAi }: { patient: PatientSumma
   const { details } = useCare();
   const last = details?.get(patient.id)?.calls[0];
   const log = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [last?.id]);
+  useStickToEnd(log, [last?.id]);
   return (
     <section className="chat" aria-label={`Cuộc gọi gần nhất với ${patient.name}`}>
       <ChatHead patient={patient} />

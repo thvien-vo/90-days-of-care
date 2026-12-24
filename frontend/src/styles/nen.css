@@ -177,4 +177,7 @@ button[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   button:active, .btn:active { transform: none; }
 }
-.app:has(.ctl) ~ .toasts { bottom: 104px; } /* Không che ô gõ và nút kết thúc cuộc gọi. */
+/* Trang Cuộc gọi: chiếm một hàng riêng, đẩy nội dung xuống chứ không che. */
+.toasts[data-in-flow] { position: static; transform: none; width: auto; max-width: none; flex: none; }
+.toasts[data-in-flow]:not(:empty) { padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.toasts[data-in-flow] .toast { min-height: 40px; }
