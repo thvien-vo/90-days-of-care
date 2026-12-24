@@ -30,7 +30,10 @@ class TriageContext(BaseModel):
     previous_mood_sad: bool = False
     asked_to_change_medication: str | None = None
     resolved_red: list[tuple[str, str]] = []
+    red_check_yes: tuple[str, int] | None = None
     red_check_unclear: bool = False
+    sad_lasting: str | None = None
+    incomplete: bool = False
     utterances: list[str] = []
 
 
@@ -46,7 +49,7 @@ def merge_levels(*levels: Level) -> Level:
 
 def triage(x: CallExtraction, ctx: TriageContext | None = None) -> TriageResult:
     ctx = ctx or TriageContext()
-    reasons = _red(x) + _yellow(x, ctx)
+    reasons = _red(x, ctx) + _yellow(x, ctx)
     level = merge_levels(Level.XANH, *(r.level for r in reasons))
     if not reasons:
         reasons = [_green(x)]
@@ -54,7 +57,7 @@ def triage(x: CallExtraction, ctx: TriageContext | None = None) -> TriageResult:
     return TriageResult(level=level, reasons=reasons, needs_human_check=level != Level.XANH)
 
 
-def _red(x: CallExtraction) -> list[TriageReason]:
+def _red(x: CallExtraction, ctx: TriageContext) -> list[TriageReason]:
     out = [
         TriageReason(
             code=f.code, level=Level.DO, text=f"Dấu hiệu khẩn: {RED_FLAG_LABELS[f.code]}", quote=f.quote, turn_no=f.turn_no
@@ -63,6 +66,12 @@ def _red(x: CallExtraction) -> list[TriageReason]:
     ]
     if x.mood and x.mood.value == Mood.TUYET_VONG and not any(f.code == RedFlag.TUYET_VONG for f in x.red_flags):
         out.append(_reason(x, "tuyet_vong", "Dấu hiệu khẩn: tuyệt vọng", x.mood.quote, "mood", Level.DO))
+    if ctx.red_check_yes:
+        quote, turn_no = ctx.red_check_yes
+        out.append(TriageReason(
+            code="dau_nguc_hoac_kho_tho", level=Level.DO, text="Trả lời có khi được hỏi đau ngực hay khó thở",
+            quote=quote, turn_no=turn_no,
+        ))
     return out
 
 
@@ -75,7 +84,7 @@ def _yellow(x: CallExtraction, ctx: TriageContext) -> list[TriageReason]:
 
     if x.mood and x.mood.value == Mood.BUON:
         lasting = re.search(RULES["buon_keo_dai"], normalize(x.mood.quote))
-        if lasting or ctx.previous_mood_sad:
+        if lasting or ctx.sad_lasting or ctx.previous_mood_sad:
             out.append(_reason(x, "buon_keo_dai", "Buồn kéo dài", x.mood.quote, "mood"))
     if ctx.asked_to_change_medication:
         out.append(TriageReason(
@@ -91,7 +100,9 @@ def _yellow(x: CallExtraction, ctx: TriageContext) -> list[TriageReason]:
 
     if ctx.handoff:
         out.append(TriageReason(code="chuyen_nguoi_that", level=Level.VANG, text="AI không hiểu được lời kể, cần người thật"))
-    elif x.missed_dose is None and not x.red_flags:
+    elif ctx.incomplete:
+        out.append(TriageReason(code="do_dang", level=Level.VANG, text="Cuộc gọi bị ngắt, chưa hỏi hết"))
+    elif x.missed_dose is None and not (x.red_flags or ctx.red_check_yes):
         out.append(TriageReason(code="khong_chac", level=Level.VANG, text="AI chưa rõ người bệnh có uống thuốc không"))
     elif x.confidence < MIN_CONFIDENCE:
         out.append(TriageReason(code="khong_chac", level=Level.VANG, text="AI không chắc về lời kể"))

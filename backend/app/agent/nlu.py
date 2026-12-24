@@ -20,6 +20,8 @@ def yes_no(text: str) -> bool | None:
         return None
     if re.match(_LEAD + r"không (sao|có gì|vấn đề)\b", t) and re.search(r"\bcứ\b|\bđi\b|được", t):
         return True
+    if re.match(_LEAD + r"(không|chưa|chẳng|chả) (biết|rõ|nhớ|chắc|để ý|hiểu)\b", t):
+        return None
     if _NO.match(t):
         return False
     if _YES.match(t) or _ONLY_YES.match(t):
