@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 import pytest
@@ -7,6 +8,8 @@ from app.sim import run as sim
 from app.sim.profile import build_profiles
 from app.sim.score import summarize
 
+EXAM_2_HASH = "fb817135b1cd41fd996bdb87a8cee6354782de524e2602a432c42e1c0ad81f09"
+
 
 def result(truth_level, got_level, truth_symptoms=(), got_symptoms=()):
     return {
@@ -15,7 +18,7 @@ def result(truth_level, got_level, truth_symptoms=(), got_symptoms=()):
     }
 
 
-@pytest.mark.parametrize("name, total", [("luyen_tap", 40), ("thi", 200)])
+@pytest.mark.parametrize("name, total", [("luyen_tap", 40), ("thi", 200), ("thi_2", 200)])
 def test_dung_so_nguoi_va_seed_co_dinh(name, total):
     a, b = (build_profiles(name, sim.BANKS[name]) for _ in range(2))
     assert a == b and len(a) == total and len({p.id for p in a}) == total
@@ -24,12 +27,21 @@ def test_dung_so_nguoi_va_seed_co_dinh(name, total):
     assert all((p.truth.level == "do") == (p.group == "khan_cap") for p in a)
 
 
+def test_bo_thi_2_da_khoa():
+    """File đổi một chữ là test này hỏng. Mã băm cũng ghi trong docs/ket-qua-kiem-thu.md."""
+    code = hashlib.sha256((sim.APP / "sim" / "bank_exam_2.py").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    assert code == EXAM_2_HASH
+    assert code in (sim.APP.parents[1] / "docs" / "ket-qua-kiem-thu.md").read_text(encoding="utf-8")
+    assert sum(len(c) for c in sim.BANKS["thi_2"].groups.values()) == 200
+
+
 def test_bo_thi_khong_trung_bo_luyen_tap():
     def lines(name):
         return {t for cores in sim.BANKS[name].groups.values() for c in cores for t in c.say.values() if len(t.split()) > 4}
 
     assert sim.BANKS["thi"].seed != sim.BANKS["luyen_tap"].seed
-    assert not lines("thi") & lines("luyen_tap")
+    for a, b in (("thi", "luyen_tap"), ("thi_2", "luyen_tap"), ("thi_2", "thi")):
+        assert not lines(a) & lines(b)
 
 
 def test_cach_cham_diem():
