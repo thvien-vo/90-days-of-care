@@ -38,7 +38,7 @@ _AFTER_MED = re.compile(
     r"(sau|cứ) (khi )?uống( thuốc)?|uống( thuốc)? (vào|vô|xong) (là|thì)"
 )
 _NOT_AFTER_MED = re.compile(r"(không|chẳng)( [^ ,]+){0,2} (liên quan|tại|do|phải)( [^ ,]+){0,2} thuốc|chưa uống( thuốc)? (cũng|đã)")
-_SAD = re.compile(r"\bbuồn\b(?! (nôn|ói|ngủ|cười))|cô đơn|tủi thân|\bkhóc\b|chán đời|chán nản|cô quạnh|thui thủi|nản lắm|trống vắng")
+_SAD = re.compile(r"\bbuồn\b(?! (nôn|ói|ngủ|cười))|\brầu\b|cô đơn|tủi thân|\bkhóc\b|chán đời|chán nản|cô quạnh|thui thủi|nản lắm|trống vắng")
 HAPPY = re.compile(r"\bvui\b|\bmừng\b|phấn khởi|hạnh phúc|thích lắm|khỏe re")
 _NEGATED_SAD = re.compile(r"(không|chẳng|chả|đâu có)( [^ ,]+){0,2} (buồn|cô đơn|khóc)")
 
@@ -122,7 +122,7 @@ def _short_answers(out: dict, slot: str, utterance: str) -> None:
     answer = yes_no(utterance)
     if slot == "meds" and out["missed_dose"] is None and answer is not None:
         out["missed_dose"] = {"value": not answer, "quote": utterance}
-    if slot == "meds" and out["missed_dose"] is None and re.search(r"(^|, )(mà )?hết (rồi|trơn|sạch)", normalize(utterance)):
+    if slot == "meds" and out["missed_dose"] is None and re.search(r"(^|, |\. )((à|mà|thì) )*hết (rồi|trơn|sạch)", normalize(utterance)):
         out["missed_dose"] = {"value": True, "quote": utterance}
         _set(out, "reason", "het_thuoc", utterance)
     if slot == "reason" and out["symptoms"] and re.search(r"uống|thuốc", normalize(utterance)):
