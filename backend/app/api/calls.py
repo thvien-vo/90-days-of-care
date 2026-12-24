@@ -18,6 +18,7 @@ from app.db import transaction
 
 router = APIRouter(prefix="/api")
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
+MAX_TEXT = 8000  # Khoảng 10 phút nói liền. Trình duyệt cắt ở cùng mức này để không kẹt cuộc gọi.
 
 
 class Span(BaseModel):
@@ -32,7 +33,7 @@ class Span(BaseModel):
 
 
 class TurnIn(BaseModel):
-    text: str = Field(max_length=1000)
+    text: str = Field(max_length=MAX_TEXT)
     expected_turn: int
     source: Literal["chu", "giong_noi"] = "chu"
     timing: Span | None = None
@@ -115,7 +116,7 @@ def get_call(call_id: int, conn: Conn, now: Now):
 
 
 @router.post("/calls/{call_id}/turns")
-def add_turn(call_id: int, body: TurnIn, conn: Conn, services: Services, now: Now):
+def add_turn(call_id: int, body: TurnIn, conn: Conn, services: Services, config: Config, now: Now):
     text = body.text.strip()
     if body.source == "giong_noi":
         try:
@@ -123,7 +124,7 @@ def add_turn(call_id: int, body: TurnIn, conn: Conn, services: Services, now: No
         except AdapterError as e:
             raise HTTPException(502, str(e)) from None
     try:
-        service.add_turn(
+        state = service.add_turn(
             conn, services.llm, call_id, text, now, expected_turn=body.expected_turn, source=body.source,
             timing=service.Timing(**body.timing.model_dump()) if body.timing else None,
             ai_timing=service.Timing(**body.ai_timing.model_dump()) if body.ai_timing else None,
@@ -132,7 +133,17 @@ def add_turn(call_id: int, body: TurnIn, conn: Conn, services: Services, now: No
         raise HTTPException(409, str(e)) from None
     except service.CallError as e:
         raise HTTPException(400, str(e)) from None
+    if state.recording_revoked:
+        delete_audio(conn, config, call_id)
     return call_view(conn, call_id, now)
+
+
+def delete_audio(conn: sqlite3.Connection, config: Config, call_id: int) -> None:
+    """Người bệnh đổi ý giữa cuộc: xóa cả những đoạn đã ghi trước đó."""
+    with transaction(conn):
+        rows = conn.execute("DELETE FROM audio_clips WHERE call_id = ? RETURNING file", (call_id,)).fetchall()
+    for row in rows:
+        (config.audio_dir / row["file"]).unlink(missing_ok=True)
 
 
 @router.post("/calls/{call_id}/end")
@@ -173,6 +184,10 @@ async def upload_audio(call_id: int, turn_no: int, clip_start_ms: int, request: 
     name = f"{call_id}-{turn_no}.wav"
     (config.audio_dir / name).write_bytes(data)
     with transaction(conn):
+        # Kiểm tra lại: người bệnh có thể vừa rút lại đồng ý trong lúc tiếng đang gửi lên.
+        if not conn.execute("SELECT recording_allowed FROM calls WHERE id = ?", (call_id,)).fetchone()[0]:
+            (config.audio_dir / name).unlink(missing_ok=True)
+            raise HTTPException(403, "Người bệnh chưa đồng ý ghi âm")
         conn.execute(
             "INSERT OR REPLACE INTO audio_clips (call_id, turn_no, file, clip_start_ms, duration_ms) VALUES (?, ?, ?, ?, ?)",
             (call_id, turn_no, name, clip_start_ms, duration_ms),

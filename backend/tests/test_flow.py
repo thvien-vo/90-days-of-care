@@ -273,3 +273,27 @@ def test_ca_bo_luyen_tap_noi_dung_luat_va_khong_goi_qua_dai():
         assert len(lines) < 16, p.id
         for line in lines:
             assert len(speech.sentences(line)) <= 2 and line.count("?") <= 1, line
+
+
+def test_mo_hinh_hong_van_giu_dieu_tu_khoa_nghe_ra():
+    state = new_call()
+    talk(state, DEMO[:3])
+    flow.step(state, DEMO[3], BrokenLLM(["hong", "hong"]), NOW)
+    result = flow.judge(state)
+    assert state.outcome == "chuyen_nguoi_that" and result.level == Level.VANG
+    assert [s.name for s in state.extraction.symptoms] == ["chóng mặt"]
+
+
+def test_xin_dung_ghi_am_giua_cuoc():
+    state = new_call()
+    said = talk(state, [*DEMO[:2], "Bà uống đều, mà cháu đừng ghi âm nữa nhé."])
+    assert state.recording_allowed is False and state.recording_revoked
+    assert "không ghi âm nữa" in said[-1] and state.extraction.missed_dose.value is False
+
+
+@pytest.mark.parametrize("slot_turns", range(9))
+def test_do_o_bat_ky_luot_nao_ke_ca_khi_mo_hinh_hong(slot_turns):
+    state = new_call()
+    talk(state, DEMO[:slot_turns] if slot_turns < 8 else DEMO[:7])
+    line = flow.step(state, "Bà khó thở quá.", BrokenLLM(["hong", "hong"]), NOW)
+    assert "115" in line and flow.judge(state).level == Level.DO

@@ -106,3 +106,33 @@ def test_yeu_cau_sai_thi_tra_ma_loi_ro(client):
 def test_tu_choi_cuoc_goi(client):
     assert client.post("/api/patients/3/decline").json() == {"alert_created": True}
     assert client.get("/api/patients").json()[2]["today_call"] is None
+
+
+def test_doi_y_giua_cuoc_thi_xoa_het_tieng(client):
+    call = talk(client, ["Ừ", "Đồng ý", "Bà uống đều"])
+    base = f"/api/calls/{call['id']}"
+    assert client.put(f"{base}/audio/6", params={"clip_start_ms": 0}, content=wav()).status_code == 201
+    r = client.post(f"{base}/turns", json={"text": "Thôi cháu đừng ghi âm nữa.", "expected_turn": call["turn_no"]}).json()
+    assert r["recording_allowed"] is False and "không ghi âm nữa" in r["turns"][-1]["text"]
+    assert list(app.state.settings.audio_dir.iterdir()) == []
+    for turn in (6, 8):
+        assert client.put(f"{base}/audio/{turn}", params={"clip_start_ms": 0}, content=wav()).status_code == 403
+    assert client.get(f"{base}/audio/6").status_code == 404
+
+
+def test_noi_rat_dai_van_nhan(client):
+    call = talk(client, ["Ừ", "Đồng ý", "Bà uống đều. " + "Hôm qua trời mưa to quá. " * 200 + "Mà bà đau ngực."])
+    assert call["emergency"] is True
+
+
+def test_bam_nghe_hai_lan_chi_mo_mot_cuoc(client):
+    a, b = (client.post("/api/patients/1/call").json() for _ in range(2))
+    assert a["id"] == b["id"] and len(b["turns"]) == 1
+
+
+def test_hai_tab_cung_gui_mot_luot(client):
+    call = client.post("/api/patients/1/call").json()
+    url = f"/api/calls/{call['id']}/turns"
+    codes = [client.post(url, json={"text": "Ừ", "expected_turn": 1}).status_code for _ in range(2)]
+    assert codes == [200, 409]
+    assert len(client.get(f"/api/calls/{call['id']}").json()["turns"]) == 3

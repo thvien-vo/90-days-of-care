@@ -51,6 +51,7 @@ class CallState(BaseModel):
     context: TriageContext = TriageContext()
 
     recording_allowed: bool | None = None
+    recording_revoked: bool = False
     callback_at: datetime | None = None
     new_memories: list[NewMemory] = []
     memory_asked: bool = False
@@ -71,6 +72,9 @@ def step(state: CallState, text: str, llm: LLM, now: datetime) -> str:
         raise ValueError("Cuộc gọi đã kết thúc")
     state.turn_no += 1
     state.context.utterances.append(text)
+    if state.slot != "consent" and nlu.stops_recording(text):
+        state.recording_revoked = state.recording_revoked or state.recording_allowed is True
+        state.recording_allowed = False
 
     if _check_red_by_rules(state, text):
         _merge_keywords(state, text)
@@ -84,6 +88,7 @@ def step(state: CallState, text: str, llm: LLM, now: datetime) -> str:
     try:
         turn = extract_turn(llm, ExtractRequest(slot=state.slot, question=state.last_line, utterance=text))
     except NeedHuman:
+        _merge_keywords(state, text)  # Mô hình hỏng vẫn giữ điều từ khóa nghe ra, để điều dưỡng có thông tin.
         state.context.handoff = True
         return _finish(state, "chuyen_nguoi_that", state.say(speech.CLOSE_HANDOFF))
     merge_turn(state.extraction, turn, state.turn_no, "mo_hinh")
@@ -95,6 +100,8 @@ def step(state: CallState, text: str, llm: LLM, now: datetime) -> str:
         return _close(state)
 
     prefix = _answer_patient_question(state, text)
+    if not prefix and state.slot != "consent" and nlu.stops_recording(text):
+        prefix = speech.STOP_RECORDING
     if prefix and state.slot not in ("anything", "chat"):
         if _answered(state, turn, text):
             _record_answer(state, text, llm)

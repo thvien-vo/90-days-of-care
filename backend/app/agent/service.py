@@ -114,7 +114,7 @@ def add_turn(
             _save_turn(conn, call_id, patient_turn, "nguoi_benh", text, answered_slot, source, timing)
             ai = Timing(timing.end_ms, timing.end_ms + len(line) * MS_PER_CHAR)
             _save_turn(conn, call_id, state.turn_no, "ai", line, state.slot, "ai", ai)
-            _save_consent(conn, call_id, state, answered_slot, now)
+            _save_consent(conn, call_id, state, now)
             if state.finished:
                 _finalize(conn, call_id, state, now)
             else:
@@ -220,8 +220,11 @@ def _raise_alert(conn, call_id: int, state: CallState, now: datetime) -> None:
     conn.execute("UPDATE alerts SET level = ?, reasons = ? WHERE id = ?", (level.value, reasons, row["id"]))
 
 
-def _save_consent(conn, call_id: int, state: CallState, answered_slot: str, now: datetime) -> None:
-    if answered_slot != "consent" or state.recording_allowed is None:
+def _save_consent(conn, call_id: int, state: CallState, now: datetime) -> None:
+    if state.recording_allowed is None:
+        return
+    before = conn.execute("SELECT recording_allowed FROM calls WHERE id = ?", (call_id,)).fetchone()[0]
+    if before is not None and bool(before) == state.recording_allowed:
         return
     patient_id = conn.execute("SELECT patient_id FROM calls WHERE id = ?", (call_id,)).fetchone()[0]
     conn.execute("UPDATE calls SET recording_allowed = ? WHERE id = ?", (int(state.recording_allowed), call_id))

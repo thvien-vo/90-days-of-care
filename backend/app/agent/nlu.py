@@ -39,6 +39,12 @@ def consents(text: str) -> bool | None:
     return yes_no(text)
 
 
+def stops_recording(text: str) -> bool:
+    """Đang gọi mà đổi ý, không cho ghi âm nữa."""
+    t = normalize(text)
+    return bool(re.search(r"\b(đừng|thôi|khỏi|ngừng|ngưng|dừng|tắt|không cho|không muốn|không thích)( [^ ,]+){0,3} (ghi âm|ghi tiếng|thu âm|thu tiếng)", t))
+
+
 def is_busy(text: str) -> bool:
     t = normalize(text)
     if re.search(r"\b(không|chẳng|hết) bận\b", t):

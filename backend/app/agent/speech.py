@@ -33,6 +33,7 @@ ACK_REASON = {
 ASK_AGAIN = "Dạ cháu nghe chưa rõ."
 MEDICATION_CHANGE = "Dạ việc này cần bác sĩ quyết định, cháu báo điều dưỡng gọi {p} ngay."
 IDENTITY = "Dạ cháu là trợ lý AI của bệnh viện, không phải người thật ạ."
+STOP_RECORDING = "Dạ cháu không ghi âm nữa ạ."
 CHEER = "Lát nữa {p} gọi người nhà nói chuyện cho đỡ buồn nhé."
 
 RED = "{P} ngồi nghỉ, gọi 115 ngay hoặc nhờ người bên cạnh giúp ạ. Cháu đang báo người trực."
