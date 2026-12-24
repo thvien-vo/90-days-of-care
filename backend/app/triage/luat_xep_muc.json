@@ -7,10 +7,16 @@
   },
   "dau_hieu_do": {
     "dau_nguc": [
+      "đau( [^ ,]+){0,2} xương ức",
+      "ngực( [^ ,]+){0,2} (căng cứng|ê ẩm|khó chịu)",
+      "ê( [^ ,]+)? ngực",
       "(đau|tức|nặng|nhói|thắt|ép|đè|bóp|ran|rát|nghẹn|chèn|quặn|buốt)( [^ ,]+){0,3} (ngực|tim)",
       "(ngực|tim)( [^ ,]+){0,6} (đau|tức|nặng|nhói|thắt|bóp|nghẹn|chèn|đè|ép|quặn|buốt)"
     ],
     "kho_tho": [
+      "tức thở",
+      "(không|chẳng|chả)( [^ ,]+)? lấy( được)? hơi",
+      "thở( [^ ,]+){0,2} (rít|kéo bễ|ngắt quãng)",
       "khó thở",
       "thở( [^ ,]+){0,2} (không|chẳng|chả) (nổi|được|ra|kịp)",
       "(không|chẳng|chả) thở (nổi|được|ra|kịp)",
@@ -21,8 +27,11 @@
       "ngộp",
       "ngạt(?! mũi)"
     ],
-    "ngat": ["ngất", "xỉu", "bất tỉnh", "chết giấc", "(té|ngã) (xỉu|gục|quỵ)", "không hay biết (gì|chi)"],
+    "ngat": ["tối sầm( [^ ,]+){0,3} (ngã|té|gục)", "lịm (đi|người)", "gục xuống", "hôn mê", "(?<!ngủ )mê man(?! (coi|xem|nghe|đọc))", "không( [^ ,]+)? biết gì (nữa|hết)(,| rồi)? (tỉnh|lúc tỉnh|ngã|té)", "ngất", "xỉu", "bất tỉnh", "chết giấc", "(té|ngã) (xỉu|gục|quỵ)", "không hay biết (gì|chi)"],
     "yeu_liet": [
+      "(nửa người|bên trái|bên phải)( [^ ,]+){0,2} nặng (như|trịch)",
+      "chân (trái|phải|mặt)( [^ ,]+){0,3} (không|chẳng|chả) (đi|bước|đứng) (được|nổi)",
+      "(mắt|mí mắt)( [^ ,]+){0,2} sụp( [^ ,]+)? một bên",
       "liệt",
       "(yếu|tê|tê rần|bại|rũ)( [^ ,]+){0,3} (nửa người|một bên|bên trái|bên phải|tay trái|tay phải|tay mặt|chân trái|chân phải|chân mặt)",
       "(nửa người|một bên|bên trái|bên phải|tay trái|tay phải|tay mặt|chân trái|chân phải|chân mặt)( [^ ,]+){0,5} (yếu|tê|bại|rũ|cứ (rớt|rơi))",
@@ -32,6 +41,9 @@
       "(miệng|mặt|mồm)( [^ ,]+){0,2} (méo|xệ|lệch)"
     ],
     "noi_kho": [
+      "ú ớ",
+      "cứng họng",
+      "(tiếng|lời)( [^ ,]+){0,2} líu( lại|$|,)",
       "nói( năng| chuyện| tự nhiên| cứ| bị| hơi)* (khó(?! (tính|nghe|chịu))|đớ|ngọng|líu|lắp bắp|không ra|không rõ|không được|không nổi)",
       "phát âm (khó|không (được|nổi|ra|rõ))",
       "(líu|đớ|cứng|ríu) lưỡi",
@@ -40,6 +52,13 @@
       "giọng( [^ ,]+){0,2} đớ"
     ],
     "tuyet_vong": [
+      "sống không bằng chết",
+      "(muốn|đòi) đi theo (ông|bà)( ấy| nhà)?( cho)? (rồi|xong|luôn)",
+      "chán sống(?! (ở|trong|tại|kiểu|cảnh))",
+      "nghĩ quẩn",
+      "xong đời",
+      "ngủ( [^ ,]+){0,3} (không|khỏi|đừng) (dậy|tỉnh)( [^ ,]+)? (nữa|luôn)",
+      "kết liễu",
       "muốn chết",
       "chết( đi)? (cho (rồi|xong|nhẹ|khỏe|rảnh)|quách|đi cho|phứt|còn hơn)",
       "(không|chẳng|chả|hết)( [^ ,]+){0,2} (muốn|thiết) (sống|ở đời)",
