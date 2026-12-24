@@ -6,6 +6,12 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
+DEMO_LINES = [
+    "Ừ, bà nghe đây.", "Được, cháu ghi đi.", "Bà uống đều mà.",
+    "Thi xong rồi. Mà mấy bữa nay bà chóng mặt, uống thuốc vào là bị.",
+    "Từ ba hôm trước.", "Ừ, uống xong là chóng mặt.", "Không, không đau ngực, không khó thở.", "Không, cảm ơn cháu.",
+]
+
 
 @pytest.fixture
 def client():

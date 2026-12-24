@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import db
 from app.adapters.factory import build_adapters
-from app.api import calls
+from app.api import calls, nurse
 from app.config import REPO_ROOT, get_settings
 from app.seed import seed
 from app.triage.lexicon import RULES_STATUS
@@ -34,6 +34,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="90 Days of Care (dữ liệu giả lập)", lifespan=lifespan)
 app.include_router(calls.router)
+app.include_router(nurse.router)
 
 
 @app.get("/api/info")
