@@ -12,3 +12,18 @@ Kiểm tra trên PyPI, npm và GitHub ngày 24/12/2026.
 | httpx | 0.29.0 | BSD-3-Clause | 26/11/2026 | Gọi dịch vụ AI, test API |
 | pytest | 9.2.0 | MIT | 27/10/2026 | Test |
 | vigipy | 3.5.1 | MIT | 21/10/2026 | Đối chiếu phép tính Radar, chỉ dùng trong test |
+| react, react-dom | 19.3.1 | MIT | 22/12/2026 | Giao diện |
+| vite | 8.4.6 | MIT | 24/12/2026 | Build giao diện |
+| @vitejs/plugin-react | 6.4.0 | MIT | 22/12/2026 | Build giao diện |
+| typescript | 7.1.2 | Apache-2.0 | 17/12/2026 | Kiểm tra kiểu |
+| vitest | 5.1.2 | MIT | 16/12/2026 | Test giao diện |
+| @fontsource/be-vietnam-pro | 5.3.1 | OFL-1.1 | 06/12/2026 | Phông chữ, không cần mạng |
+
+Với các gói npm, cột ngày là lần cập nhật gần nhất trên npm.
+
+## Đã xem nhưng không đưa vào bản MVP
+
+| Gói | Giấy phép | Kết quả |
+|---|---|---|
+| pipecat-ai 1.19.0 | BSD-2-Clause | Đã thử ở môi trường riêng: pipeline chạy được kịch bản cuộc gọi bằng chữ trên Windows. Chưa thử với âm thanh vì cần dịch vụ nhận giọng nói tiếng Việt theo luồng, đội chưa có khóa. Bản MVP dùng cách ghi âm từng lượt nói. |
+| hassanabbas16/gauntlet | MIT | Chỉ xem mô tả trên GitHub, không dùng code. |
