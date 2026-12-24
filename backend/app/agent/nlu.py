@@ -34,7 +34,7 @@ def consents(text: str) -> bool | None:
     t = normalize(text)
     if re.search(r"\b(đừng|khỏi|không (cho|đồng|muốn|thích|ghi|được|nên)|ngại|thôi)\b", t):
         return False
-    if re.search(r"\b(đồng ý|cứ ghi|ghi đi|cho ghi|ghi âm đi)\b", t):
+    if re.search(r"\b(đồng ý|cứ ghi|ghi đi|cho ghi|ghi âm đi|cứ (nhắn|báo)|(nhắn|báo) (đi|giùm|giúp|dùm))\b", t):
         return True
     return yes_no(text)
 

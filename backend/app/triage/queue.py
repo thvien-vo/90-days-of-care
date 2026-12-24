@@ -63,6 +63,8 @@ def _summary(conn: sqlite3.Connection, alerts: list[sqlite3.Row]) -> dict:
     ).fetchone()
     return {
         "level": level.value, "since": min(a["created_at"] for a in same_level), "alert_ids": [a["id"] for a in alerts],
+        "red_unseen": [a["id"] for a in alerts if a["level"] == Level.DO and a["seen_at"] is None],
+        "seen": next(({"by": a["seen_by"], "at": a["seen_at"]} for a in reversed(alerts) if a["seen_at"]), None),
         "reasons": reasons, "changed": dict(changed) if changed else None, "in_call": in_call is not None,
     }
 
@@ -84,6 +86,19 @@ def evidence(conn: sqlite3.Connection, call_id: int | None, turn_no: int | None)
             "to_ms": min(row["duration_ms"], max(0, row["end_ms"] - row["clip_start_ms"])),
         }
     return {"call_id": call_id, "turn_no": turn_no, "start_ms": row["start_ms"], "end_ms": row["end_ms"], "clip": clip}
+
+
+def mark_seen(conn: sqlite3.Connection, patient_id: int, alert_ids: list[int], staff: str, now: datetime) -> int:
+    """Người trực bấm "Tôi đã nhận": tắt chuông, cảnh báo vẫn mở tới khi gọi xong. Người bấm trước được ghi tên."""
+    count = 0
+    for alert_id in alert_ids:
+        count += conn.execute(
+            "UPDATE alerts SET seen_at = ?, seen_by = ? WHERE id = ? AND patient_id = ? AND seen_at IS NULL AND resolved_at IS NULL",
+            (iso(now), staff, alert_id, patient_id),
+        ).rowcount
+    if count:
+        insert(conn, "staff_actions", patient_id=patient_id, staff=staff, kind="nhan_ca", at=iso(now))
+    return count
 
 
 def mark_called(conn: sqlite3.Connection, patient_id: int, alert_ids: list[int], staff: str, note: str, now: datetime) -> int:

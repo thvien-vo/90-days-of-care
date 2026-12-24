@@ -59,8 +59,10 @@ def next_scheduled(conn: sqlite3.Connection, patient_id: int, today: date) -> sq
     ).fetchone()
 
 
-def start_call(conn: sqlite3.Connection, patient_id: int, now: datetime, providers: dict | None = None) -> int:
-    """Người bệnh bấm nghe. Đang có cuộc dở thì trả lại cuộc đó, nhờ vậy tải lại trang không mất."""
+def start_call(
+    conn: sqlite3.Connection, patient_id: int, now: datetime, providers: dict | None = None, by_patient: bool = False
+) -> int:
+    """Người bệnh bấm nghe, hoặc tự gọi (by_patient, không tính vào lịch). Đang có cuộc dở thì trả lại cuộc đó, nhờ vậy tải lại trang không mất."""
     close_stale(conn, now)
     with transaction(conn):
         patient = conn.execute("SELECT * FROM patients WHERE id = ?", (patient_id,)).fetchone()
@@ -68,9 +70,10 @@ def start_call(conn: sqlite3.Connection, patient_id: int, now: datetime, provide
             raise CallError("Không có người bệnh này")
         if existing := active_call(conn, patient_id):
             return existing
-        planned = next_scheduled(conn, patient_id, now.date())
+        planned = None if by_patient else next_scheduled(conn, patient_id, now.date())
         state = CallState(
-            name=patient["name"], pronoun=patient["pronoun"], minutes=planned["minutes"] if planned else plan.DAILY_MINUTES,
+            name=patient["name"], pronoun=patient["pronoun"], family=patient["family"], self_call=by_patient,
+            minutes=planned["minutes"] if planned else plan.WEEKLY_MINUTES if by_patient else plan.DAILY_MINUTES,
             memory=memory.pick_for_next_call(conn, patient_id),
         )
         if planned and planned["remind_revisit"]:
@@ -81,10 +84,11 @@ def start_call(conn: sqlite3.Connection, patient_id: int, now: datetime, provide
         call_id = insert(
             conn, "calls", patient_id=patient_id, scheduled_call_id=planned["id"] if planned else None, started_at=iso(now),
             session=state.model_dump_json(), providers=json.dumps(providers or {}, ensure_ascii=False),
+            started_by="nguoi_benh" if by_patient else "ai",
         )
         if planned:
             conn.execute("UPDATE scheduled_calls SET status = 'dang_goi' WHERE id = ?", (planned["id"],))
-        _save_turn(conn, call_id, state.turn_no, "ai", line, "greet", "ai", Timing(0, len(line) * MS_PER_CHAR))
+        _save_turn(conn, call_id, state.turn_no, "ai", line, state.slot, "ai", Timing(0, len(line) * MS_PER_CHAR))
         return call_id
 
 
@@ -176,6 +180,11 @@ def _finalize(conn: sqlite3.Connection, call_id: int, state: CallState, now: dat
     radar.record_call(conn, patient_id, call_id, state.extraction)
     if result and result.level != Level.XANH:
         _raise_alert(conn, call_id, state, now)
+
+    if state.family_allowed is not None:
+        insert(conn, "consents", patient_id=patient_id, call_id=call_id, kind="nhan_nguoi_nha", granted=int(state.family_allowed), at=iso(now))
+    if text := flow.family_message(state):
+        insert(conn, "family_messages", call_id=call_id, recipient=state.family, text=text, created_at=iso(now))
 
     if state.memory_asked and state.memory and state.memory.id:
         memory.mark_asked(conn, state.memory.id, iso(now))

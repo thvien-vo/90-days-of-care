@@ -19,7 +19,7 @@ from app.triage.text import Status, normalize
 MAX_PATIENT_TURNS = 30
 MAX_BLANK = 2
 LONG_CALL_MINUTES = 5
-REASKABLE = {"meds", "missed_days", "reason", "red_check", "consent"}
+REASKABLE = {"meds", "missed_days", "reason", "red_check", "consent", "family"}
 
 
 class KnownMemory(BaseModel):
@@ -39,6 +39,8 @@ class CallState(BaseModel):
     minutes: int = 2
     revisit_date: str | None = None
     memory: KnownMemory | None = None
+    family: str | None = None
+    self_call: bool = False
 
     slot: str = "greet"
     turn_no: int = 0
@@ -55,15 +57,17 @@ class CallState(BaseModel):
     callback_at: datetime | None = None
     new_memories: list[NewMemory] = []
     memory_asked: bool = False
+    family_allowed: bool | None = None
     outcome: str | None = None  # hoan_thanh | hen_lai | khan_cap | chuyen_nguoi_that | ngat_giua_chung
     finished: bool = False
 
     def say(self, template: str, **kw) -> str:
-        return template.format(p=self.pronoun, P=self.pronoun.capitalize(), name=self.name, **kw)
+        return template.format(p=self.pronoun, P=self.pronoun.capitalize(), name=self.name, family=self.family or "người nhà", **kw)
 
 
 def start(state: CallState) -> str:
-    return _speak(state, "greet", state.say(speech.QUESTIONS["greet"]))
+    slot = "open" if state.self_call else "greet"
+    return _speak(state, slot, state.say(speech.QUESTIONS[slot]))
 
 
 def step(state: CallState, text: str, llm: LLM, now: datetime) -> str:
@@ -203,7 +207,7 @@ def _wants_to_leave(text: str) -> bool:
 def _answered(state: CallState, turn: TurnExtraction, text: str) -> bool:
     x = state.extraction
     match state.slot:
-        case "consent":
+        case "consent" | "family":
             return nlu.consents(text) is not None
         case "meds":
             return x.missed_dose is not None
@@ -222,13 +226,15 @@ def _record_answer(state: CallState, text: str, llm: LLM) -> None:
     match state.slot:
         case "consent":
             state.recording_allowed = nlu.consents(text) is True
+        case "family":
+            state.family_allowed = nlu.consents(text) is True
         case "red_check":
             denied = any(f.group == "do" for f in lexicon.scan(text))
             state.context.red_check_unclear = nlu.yes_no(text) is None and not denied
         case "sad":
             if re.search(lexicon.RULES["buon_keo_dai"], normalize(text)):
                 state.context.sad_lasting = text
-        case "chat":
+        case "chat" | "open":
             _remember(state, text, llm)
 
 
@@ -312,8 +318,28 @@ def _choose_next(state: CallState) -> str | None:
         ("red_check", bool(x.symptoms) or _health_unclear(state)),
         ("chat", state.minutes >= LONG_CALL_MINUTES and not (x.symptoms or missed or sad)),
         ("anything", True),
+        ("family", state.self_call and state.family is not None and _worth_telling(state)),
     ]
     return next((slot for slot, needed in steps if needed and slot not in asked), None)
+
+
+def _worth_telling(state: CallState) -> bool:
+    x = state.extraction
+    return bool(x.symptoms or (x.mood and x.mood.value == Mood.BUON) or (x.missed_dose and x.missed_dose.value))
+
+
+def family_message(state: CallState) -> str | None:
+    """Tin nhắn soạn sẵn cho người nhà. Chỉ có khi người bệnh đồng ý, chỉ nhắc điều người bệnh đã kể."""
+    if not (state.family and state.family_allowed):
+        return None
+    x, parts = state.extraction, []
+    if x.symptoms:
+        parts.append("bị " + ", ".join(s.name for s in x.symptoms))
+    if x.missed_dose and x.missed_dose.value:
+        parts.append("mấy hôm nay chưa uống thuốc đều")
+    if x.mood and x.mood.value == Mood.BUON:
+        parts.append("đang thấy buồn")
+    return state.say(speech.FAMILY_MESSAGE, story=f"{state.pronoun} kể " + ", ".join(parts)) if parts else None
 
 
 def _health_unclear(state: CallState) -> bool:

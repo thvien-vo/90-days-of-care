@@ -61,6 +61,7 @@ def call_view(conn: sqlite3.Connection, call_id: int, now: datetime) -> dict:
         "elapsed_ms": max(0, int(elapsed)),
         "turn_no": turns[-1]["turn_no"] if turns else 0,
         "emergency": bool(turns) and any(t["slot"] == "red_hold" for t in turns),
+        "family_message": family_message(conn, call_id),
         "unwell": _is_unwell(call["session"]),
         "providers": json.loads(call["providers"]),
         "turns": [
@@ -71,6 +72,11 @@ def call_view(conn: sqlite3.Connection, call_id: int, now: datetime) -> dict:
             for t in turns
         ],
     }
+
+
+def family_message(conn: sqlite3.Connection, call_id: int) -> dict | None:
+    row = conn.execute("SELECT recipient, text FROM family_messages WHERE call_id = ?", (call_id,)).fetchone()
+    return dict(row) if row else None
 
 
 def _is_unwell(session: str) -> bool:
@@ -100,10 +106,10 @@ def get_active_call(patient_id: int, conn: Conn, now: Now):
 
 
 @router.post("/patients/{patient_id}/call")
-def answer_call(patient_id: int, conn: Conn, services: Services, now: Now):
+def answer_call(patient_id: int, conn: Conn, services: Services, now: Now, by_patient: bool = False):
     providers = {"nghe": services.stt.name, "noi": services.tts.name, "hieu": services.llm.model}
     try:
-        call_id = service.start_call(conn, patient_id, now, providers)
+        call_id = service.start_call(conn, patient_id, now, providers, by_patient)
     except service.CallError as e:
         raise HTTPException(404, str(e)) from None
     return call_view(conn, call_id, now)

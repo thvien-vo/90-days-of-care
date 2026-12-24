@@ -140,3 +140,20 @@ def test_chi_tiet_nguoi_benh(client):
     assert d["today_day"] == 21 and len(d["schedule"]) == 24 and len(d["calls"]) == 14
     assert client.post("/api/patients/1/notes", json={"staff": LAN, "note": "Gọi con gái bà"}).status_code == 201
     assert client.get("/api/patients/999").status_code == 404
+
+
+def test_ca_do_phai_co_nguoi_bam_da_nhan(client):
+    alarm(client, 2)
+    item = waiting(client)[0]
+    assert item["red_unseen"] and item["seen"] is None
+    body = {"staff": LAN, "alert_ids": item["red_unseen"]}
+    assert client.post("/api/patients/2/seen", json=body).status_code == 200
+    item = waiting(client)[0]
+    assert item["red_unseen"] == [] and item["seen"]["by"] == LAN
+    assert item["level"] == "do"  # Nhận rồi vẫn phải gọi, không tự biến mất.
+    assert client.post("/api/patients/2/seen", json=body).status_code == 409
+
+
+def test_ca_vang_khong_keu_chuong(client):
+    talk(client, DEMO_LINES)
+    assert waiting(client)[0]["red_unseen"] == []

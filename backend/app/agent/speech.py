@@ -7,6 +7,7 @@ from app.triage.text import normalize
 
 QUESTIONS = {
     "greet": "Dạ cháu chào {p} {name}, cháu là trợ lý AI của bệnh viện. {P} có tiện nghe máy không ạ?",
+    "open": "Dạ cháu nghe {p} {name} ạ, cháu là trợ lý AI của bệnh viện. {P} gọi cháu có chuyện gì ạ?",
     "callback": "Vậy mấy giờ cháu gọi lại thì tiện cho {p} ạ?",
     "consent": "Cháu xin phép ghi âm để điều dưỡng nghe lại, {p} đồng ý không ạ?",
     "meds": "Mấy hôm nay {p} uống thuốc có đều không ạ?",
@@ -18,6 +19,7 @@ QUESTIONS = {
     "red_check": "{P} có đau ngực hay khó thở không ạ?",
     "sad": "{P} buồn như vậy lâu chưa ạ?",
     "chat": "Dạo này {p} có chuyện gì vui kể cháu nghe với ạ?",
+    "family": "Cháu soạn tin báo {family} {p} biết chuyện này, {p} đồng ý không ạ?",
     "anything": "{P} còn muốn dặn cháu gì nữa không ạ?",
 }
 MEMORY = "Hôm trước {p} kể {text}, {follow_up}?"
@@ -39,6 +41,8 @@ CHEER = "Lát nữa {p} gọi người nhà nói chuyện cho đỡ buồn nhé.
 RED = "{P} ngồi nghỉ, gọi 115 ngay hoặc nhờ người bên cạnh giúp ạ. Cháu đang báo người trực."
 RED_DESPAIR = "Cháu lo cho {p} lắm, {p} đừng ở một mình, gọi người nhà lại gần hoặc gọi 115 ngay ạ. Cháu đang báo người trực."
 RED_END = "{P} gọi 115 hoặc nhờ người bên cạnh ngay nhé. Cháu đã báo người trực rồi ạ."
+
+FAMILY_MESSAGE = "Cháu là trợ lý AI của bệnh viện. {P} {name} đồng ý cho cháu báo người nhà: {story}. Điều dưỡng sẽ gọi lại cho {p}. Người nhà gọi hỏi thăm {p} nhé."
 
 CLOSE_CALLBACK = "Dạ cháu sẽ gọi lại lúc {time}. Cháu chào {p} ạ."
 CLOSE_GREEN = "Dạ cháu cảm ơn {p}, {p} nhớ uống thuốc theo đơn nhé. Cháu chào {p} ạ."
