@@ -18,7 +18,7 @@ def result(truth_level, got_level, truth_symptoms=(), got_symptoms=()):
     }
 
 
-@pytest.mark.parametrize("name, total", [("luyen_tap", 40), ("thi", 200), ("thi_2", 200)])
+@pytest.mark.parametrize("name, total", [("luyen_tap", 120), ("thi", 200), ("thi_2", 200)])
 def test_dung_so_nguoi_va_seed_co_dinh(name, total):
     a, b = (build_profiles(name, sim.BANKS[name]) for _ in range(2))
     assert a == b and len(a) == total and len({p.id for p in a}) == total
@@ -69,12 +69,12 @@ def test_dut_giua_chung_thi_chay_tiep(tmp_path):
         sim.run("luyen_tap", Flaky(), tmp_path, workers=1)
     partial = next(tmp_path.glob("*.jsonl"))
     before = len(partial.read_text(encoding="utf-8").splitlines())
-    assert 0 < before < 40 and not (tmp_path / "luyen_tap.json").exists()
+    assert 0 < before < 120 and not (tmp_path / "luyen_tap.json").exists()
     with partial.open("a", encoding="utf-8") as f:
         f.write('{"id": "ghi do')
     Flaky.calls = 1000
     summary = sim.run("luyen_tap", Flaky(), tmp_path, workers=4)
-    assert summary["scores"]["total"] == 40
+    assert summary["scores"]["total"] == 120
     full = sim.run("luyen_tap", MockLLM(), tmp_path / "khac", workers=2)
     assert summary["scores"] == full["scores"]
 

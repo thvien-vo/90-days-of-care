@@ -39,7 +39,7 @@ def _patterns(plain: bool) -> list[tuple[str, str, re.Pattern]]:
 
 
 def normalize_pattern(src: str) -> str:
-    return src.replace("(", "(?:").replace("(?:?:", "(?:")
+    return re.sub(r"\((?!\?)", "(?:", src)
 
 
 _PLAIN_FIX = [
@@ -112,6 +112,17 @@ def red_flags(text: str, status: Status = Status.CO) -> list[Finding]:
 
 def symptoms(text: str) -> list[Finding]:
     return [f for f in scan(text) if f.group == "trieu_chung" and f.status == Status.CO]
+
+
+def unexplained_body(text: str) -> bool:
+    """Nhắc tới cơ thể mà không khớp dấu hiệu nào, cũng không nói là khỏe. Khi đó máy không được tự cho là ổn."""
+    if scan(text):
+        return False
+    for sentence in split_sentences(text):
+        t = normalize(sentence)
+        if re.search(rf"\b({RULES['bo_phan_co_the']})\b", t) and not re.search(r"\b(khỏe|ổn|bình thường|không|chẳng|chả|hết|êm)\b", t):
+            return True
+    return False
 
 
 def canonical_symptom(name: str) -> str:

@@ -9,21 +9,23 @@ from app.triage.text import Status, normalize, split_sentences
 
 _TAKEN = re.compile(
     r"uống (đều|đủ|rồi|đúng|bình thường)|(vẫn|có) uống|ngày nào cũng uống|uống (thuốc )?(đều|đủ|rồi)|"
-    r"(không|chưa) (quên|bỏ|sót)|không bữa nào (quên|bỏ)|đều (lắm|mà|đặn)|uống( [^ ,]+){0,3} (đều|đầy đủ|đủ cả)"
+    r"(không|chưa) (quên|bỏ|sót)|không bữa nào (quên|bỏ)|đều (lắm|mà|đặn)|uống( [^ ,]+){0,3} (đều|đầy đủ|đủ cả)|uống (xong|miết|hết ráo)"
 )
 _MISSED = re.compile(
-    r"\b(quên|bỏ (thuốc|uống|mất|\S+ (ngày|hôm|bữa|cữ|liều))|sót)|(ngưng|ngừng|dừng|nghỉ)( [^ ,]+){0,2} (thuốc|uống|rồi|luôn)|"
-    r"(chưa|không|chẳng|không có|không dám) uống|hết thuốc|thuốc( [^ ,]+){0,3} hết|thôi uống|"
+    r"\b(quên|bỏ (thuốc|uống|mất|\S+ (ngày|hôm|bữa|cữ|liều))|sót)|(ngưng|ngừng|dừng|nghỉ)(( [^ ,]+){0,2} (thuốc|uống|rồi|luôn)|,|$)|(cắt|cất|thôi)( [^ ,]+)? thuốc|bỏ( [^ ,]+)? (rồi|luôn|hẳn)|không( [^ ,]+)? đụng (tới|đến|vô)|"
+    r""
+    r"(chưa|không|chẳng|không có|không dám) uống|hết thuốc|(thuốc|vỉ)( [^ ,]+){0,6} (hết|cạn|sạch)|thôi uống|"
     r"bữa (uống )?bữa (không|quên)|bữa đực bữa cái|không (còn|có) thuốc"
 )
-_NEVER_MISSED = re.compile(r"(không|chưa|chẳng|chả|đâu)( có| hề| bao giờ| khi nào| dám)* (quên|bỏ|sót)")
+_FORGOT_TO_SAY = re.compile(r"quên (nói|kể|dặn|khai|hỏi)")
+_NEVER_MISSED = re.compile(r"(quên|bỏ|sót)( [^ ,]+){0,2} (mô|đâu|nào)( mô| đâu)?(?=$|,)|(không|chưa|chẳng|chả|đâu)( có| hề| bao giờ| khi nào| dám)* (quên|bỏ|sót)")
 _REASONS = [
-    ("het_thuoc", r"hết thuốc|thuốc( [^ ,]+){0,3} hết|hết (từ|hồi|hôm)|không (còn|có) thuốc|chưa (đi )?lấy thuốc|uống hết rồi"),
+    ("het_thuoc", r"hết thuốc|(thuốc|vỉ)( [^ ,]+){0,6} (hết|cạn|sạch)|hết trọi|hết (từ|hồi|hôm)|không (còn|có) thuốc|chưa (đi )?lấy thuốc|uống hết rồi"),
     ("kho_chiu", r"uống( [^ ,]+){0,4} (là|bị|thấy|nó)( [^ ,]+){0,3} (khó chịu|mệt|bị|chóng mặt|ói|nôn|đau|ngứa|ho|xót)|khó chịu|"
                  r"không chịu được thuốc|thuốc hành|sợ thuốc|uống( [^ ,]+){0,3} chóng mặt"),
     ("thay_khoe", r"(thấy|đang|người)( [^ ,]+){0,2} khỏe|khỏe (rồi|re|lại)|huyết áp( [^ ,]+){0,2} (ổn|bình thường)|đỡ rồi|hết bệnh|bình thường rồi"),
     ("quen", r"\bquên\b|không nhớ|lú lẫn|lẫn rồi|sót"),
-    ("khac", r"bận|đi (chơi|xa|đám|quê)|tốn tiền|đắt|mắc quá|ngại|lười|chán uống|nghe (người ta|hàng xóm)|thuốc nam|sợ hại|nhiều thuốc"),
+    ("khac", r"bận|đi (chơi|xa|đám|quê)|tốn tiền|đắt|mắc quá|ngại|lười|chán uống|nghe (người ta|hàng xóm)|thuốc nam|lá cây|trên mạng|sợ hại|nhiều thuốc"),
 ]
 _ONSET = re.compile(
     r"(từ|hồi|khoảng|cách đây|được|chừng)( [^ ,]+){0,2} (hôm qua|hôm kia|bữa kia|tuần trước|tháng trước|sáng nay|tối qua|đêm qua|hôm trước|"
@@ -59,7 +61,7 @@ def extract_by_keywords(slot: str, utterance: str) -> dict:
 
     question_about_meds = asks_medication_change(utterance)
     for sentence in split_sentences(utterance):
-        t = normalize(sentence.rstrip(".!? "))
+        t = _FORGOT_TO_SAY.sub(" ", normalize(sentence.rstrip(".!? ")))
         if not question_about_meds:
             _medication(out, slot, t, sentence)
         _details(out, slot, t, sentence)
@@ -120,6 +122,11 @@ def _short_answers(out: dict, slot: str, utterance: str) -> None:
     answer = yes_no(utterance)
     if slot == "meds" and out["missed_dose"] is None and answer is not None:
         out["missed_dose"] = {"value": not answer, "quote": utterance}
+    if slot == "meds" and out["missed_dose"] is None and re.search(r"(^|, )(mà )?hết (rồi|trơn|sạch)", normalize(utterance)):
+        out["missed_dose"] = {"value": True, "quote": utterance}
+        _set(out, "reason", "het_thuoc", utterance)
+    if slot == "reason" and out["symptoms"] and re.search(r"uống|thuốc", normalize(utterance)):
+        out["reason"] = {"value": "kho_chiu", "quote": utterance}  # Kể uống vào là bị triệu chứng.
     if slot == "after_med" and answer is not None:
         _set(out, "after_medication", answer, utterance)
 
@@ -133,5 +140,5 @@ def _understood(out: dict, slot: str, utterance: str) -> bool:
         return needed[slot] is not None
     if slot == "health":
         return bool(out["symptoms"] or out["red_flags"] or yes_no(utterance) is not None or re.search(
-            r"bình thường|khỏe|ổn|như (mọi|thường)|không (sao|có gì)|vẫn vậy", normalize(utterance)))
+            r"bình thường|khỏe|ổn|như (mọi|thường)|không( [^ ,]+){0,2} (sao|gì)|vẫn vậy", normalize(utterance)))
     return True

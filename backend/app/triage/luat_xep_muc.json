@@ -7,73 +7,103 @@
   },
   "dau_hieu_do": {
     "dau_nguc": [
-      "(đau|tức|nặng|nhói|thắt|ép|đè|bóp|ran|rát|nghẹn)( [^ ,]+){0,3} (ngực|tim)",
-      "(ngực|tim)( [^ ,]+){0,2} (đau|tức|nặng|nhói|thắt|bóp|nghẹn)"
+      "(đau|tức|nặng|nhói|thắt|ép|đè|bóp|ran|rát|nghẹn|chèn|quặn|buốt)( [^ ,]+){0,3} (ngực|tim)",
+      "(ngực|tim)( [^ ,]+){0,6} (đau|tức|nặng|nhói|thắt|bóp|nghẹn|chèn|đè|ép|quặn|buốt)"
     ],
     "kho_tho": [
       "khó thở",
       "thở( [^ ,]+){0,2} (không|chẳng|chả) (nổi|được|ra|kịp)",
       "(không|chẳng|chả) thở (nổi|được|ra|kịp)",
-      "thở (dốc|gấp|hổn hển|hụt hơi|khó|mệt)",
-      "hụt hơi",
+      "thở( cứ| phải| thì| rất| hơi| nghe)* (dốc|gấp|hổn hển|hào hển|hụt hơi|khó|mệt|rướn|khò khè)",
+      "(hụt|thiếu|đứt) hơi",
+      "hết hơi",
       "(ngộp|ngạt|nghẹt) thở",
-      "ngộp"
+      "ngộp",
+      "ngạt(?! mũi)"
     ],
-    "ngat": [
-      "ngất",
-      "xỉu",
-      "bất tỉnh"
-    ],
+    "ngat": ["ngất", "xỉu", "bất tỉnh", "chết giấc", "(té|ngã) (xỉu|gục|quỵ)", "không hay biết (gì|chi)"],
     "yeu_liet": [
       "liệt",
-      "(yếu|tê|tê rần|bại)( [^ ,]+){0,3} (nửa người|một bên|bên trái|bên phải|tay trái|tay phải|chân trái|chân phải)",
-      "(nửa người|một bên|bên trái|bên phải|tay trái|tay phải|chân trái|chân phải)( [^ ,]+){0,4} (yếu|tê|bại)",
-      "(tay|chân|nửa người|một bên)( [^ ,]+){0,4} (không|chẳng|chả) (nhấc|giơ|cử động|cầm|nghe lời|nhúc nhích)",
+      "(yếu|tê|tê rần|bại|rũ)( [^ ,]+){0,3} (nửa người|một bên|bên trái|bên phải|tay trái|tay phải|tay mặt|chân trái|chân phải|chân mặt)",
+      "(nửa người|một bên|bên trái|bên phải|tay trái|tay phải|tay mặt|chân trái|chân phải|chân mặt)( [^ ,]+){0,5} (yếu|tê|bại|rũ|cứ (rớt|rơi))",
+      "(tay|chân|nửa người|một bên)( [^ ,]+){0,4} (không|chẳng|chả) (nhấc|giơ|cử động|cầm|nghe lời|nhúc nhích|điều khiển)",
+      "mất( hết| hẳn)? cảm giác",
       "(méo|xệ|lệch) (miệng|mặt|mồm)",
       "(miệng|mặt|mồm)( [^ ,]+){0,2} (méo|xệ|lệch)"
     ],
     "noi_kho": [
-      "nói (khó|đớ|ngọng|líu|không ra|không rõ|không được|không nổi)",
+      "nói( năng| chuyện| tự nhiên| cứ| bị| hơi)* (khó(?! (tính|nghe|chịu))|đớ|ngọng|líu|lắp bắp|không ra|không rõ|không được|không nổi)",
+      "phát âm (khó|không (được|nổi|ra|rõ))",
       "(líu|đớ|cứng|ríu) lưỡi",
-      "lưỡi( [^ ,]+){0,2} (líu|đớ|cứng|ríu)",
+      "lưỡi( [^ ,]+){0,3} (líu|đớ|cứng|ríu)",
       "không nói (được|nổi|ra)",
       "giọng( [^ ,]+){0,2} đớ"
     ],
     "tuyet_vong": [
       "muốn chết",
-      "chết (cho rồi|quách|đi cho|phứt|còn hơn|cho xong)",
-      "(không|chẳng|chả)( [^ ,]+){0,2} (muốn|thiết) sống",
+      "chết( đi)? (cho (rồi|xong|nhẹ|khỏe|rảnh)|quách|đi cho|phứt|còn hơn)",
+      "(không|chẳng|chả|hết)( [^ ,]+){0,2} (muốn|thiết) (sống|ở đời)",
+      "(không|chẳng|chả) muốn ở đời",
+      "hết muốn sống",
       "sống (làm gì|làm chi|để làm gì|chi nữa|không nổi)",
       "tự tử",
       "tự vẫn",
       "tuyệt vọng",
       "kết thúc cuộc đời",
+      "(muốn|định|tính|nghĩ)( [^ ,]+){0,3} nhảy( xuống)? (sông|cầu|lầu|giếng)",
       "(không|chẳng|chả) còn (gì|lý do)( [^ ,]+){0,2} để sống"
     ]
   },
   "khong_tinh_la_tuyet_vong": "(nóng|vui|cười|mừng|nhớ|thương|ngon|thèm)( [^ ,]+){0,2} muốn chết",
   "trieu_chung": {
-    "chóng mặt": ["chóng mặt", "xây xẩm", "choáng", "hoa mắt", "quay cuồng", "quay quay", "lâng lâng", "chao đảo"],
-    "đau đầu": ["(đau|nhức)( cái)? đầu", "đầu( [^ ,]+){0,2} (đau|nhức)"],
-    "buồn nôn": ["buồn nôn", "buồn ói", "mắc ói", "nôn", "ói", "nhợn"],
+    "chóng mặt": [
+      "chóng mặt",
+      "xây xẩm",
+      "choáng",
+      "hoa mắt",
+      "quay cuồng",
+      "quay quay",
+      "lâng lâng",
+      "chao đảo",
+      "chao qua",
+      "đầu( óc)?( [^ ,]+){0,2} quay",
+      "quay mòng",
+      "xiểng xiểng",
+      "liểng xiểng",
+      "đom đóm",
+      "lảo đảo"
+    ],
+    "đau đầu": ["(đau|nhức|nặng|buốt)( cái)? (đầu|trốc)", "(đầu|trốc)( [^ ,]+){0,2} (đau|nhức|nặng|buốt)"],
+    "buồn nôn": ["buồn nôn", "buồn ói", "mắc ói", "nôn", "ói", "nhợn", "mửa", "nhờn nhợn", "ọe"],
     "ho khan": ["ho", "ho khan"],
-    "phù chân": ["(phù|sưng)( [^ ,]+){0,2} (chân|cẳng)", "(chân|cẳng)( [^ ,]+){0,2} (phù|sưng)"],
-    "mệt mỏi": ["mệt", "mệt mỏi", "lừ đừ", "uể oải", "đuối", "rã rời"],
-    "đau bụng": ["(đau|quặn|xót)( cái)? (bụng|bao tử|dạ dày|ruột)"],
-    "tiêu chảy": ["tiêu chảy", "đi ngoài", "đau bụng đi", "ỉa chảy"],
+    "phù chân": ["(phù|sưng)( [^ ,]+){0,2} (chân|chưn|cẳng|giò)", "(chân|chưn|cẳng|giò)( [^ ,]+){0,2} (phù|sưng|bự|to ra|to lên|căng)"],
+    "mệt mỏi": ["mệt", "mệt mỏi", "lừ đừ", "uể oải", "đuối", "rã rời", "kiệt sức", "đừ", "đừ người"],
+    "đau bụng": ["(đau|quặn|xót)( cái)? (bụng|bao tử|dạ dày|ruột)", "(bụng|bao tử|dạ dày|ruột)( [^ ,]+){0,3} (đau|quặn|xót)"],
+    "tiêu chảy": ["tiêu chảy", "đi ngoài", "đau bụng đi", "ỉa chảy", "đi (cầu|tiêu) (lỏng|chảy)", "đi (lỏng|chảy)"],
     "táo bón": ["táo bón", "bón"],
-    "mất ngủ": ["mất ngủ", "khó ngủ", "không ngủ được", "ngủ không được", "thao thức"],
+    "mất ngủ": [
+      "mất ngủ",
+      "khó ngủ",
+      "không ngủ được",
+      "ngủ không được",
+      "thao thức",
+      "(không|chẳng|chả) ngủ (được|nổi)",
+      "(chỉ|có) ngủ được",
+      "thức (chong chong|giấc|suốt|trắng)",
+      "chong mắt"
+    ],
     "phát ban": ["phát ban", "nổi mẩn", "nổi mề đay", "ngứa", "nổi đỏ"],
-    "hồi hộp": ["hồi hộp", "tim đập nhanh", "tim đập mạnh", "đánh trống ngực"],
-    "run tay": ["run tay", "tay run", "run rẩy"],
+    "hồi hộp": ["hồi hộp", "tim( [^ ,]+){0,2} đập( [^ ,]+)? (nhanh|mạnh|loạn|dồn)", "tim( hơi| cứ| nó)* đánh trống", "đánh trống ngực"],
+    "run tay": ["run tay", "tay( [^ ,]+){0,2} run", "run rẩy"],
     "chuột rút": ["chuột rút", "vọp bẻ"],
     "đau cơ": ["(đau|nhức|mỏi)( cái)? (cơ|bắp|mình|người|lưng|khớp)"],
-    "khô miệng": ["khô (miệng|cổ)"],
-    "mờ mắt": ["mờ mắt", "mắt mờ", "nhìn không rõ"],
+    "khô miệng": ["khô( [^ ,]+)? (miệng|cổ|lưỡi|môi)", "(miệng|cổ|lưỡi|môi)( [^ ,]+){0,2} khô"],
+    "mờ mắt": ["mờ mắt", "mắt mờ", "nhìn không rõ", "nhòe", "nhòa"],
     "sốt": ["sốt"],
-    "té ngã": ["té", "ngã"],
-    "chán ăn": ["chán ăn", "không muốn ăn", "ăn không ngon", "ăn không vô"]
+    "té ngã": ["té", "ngã", "bị bổ"],
+    "chán ăn": ["chán ăn", "không muốn ăn", "ăn không ngon", "ăn không vô", "(không|chẳng|chả|hết) (thèm|muốn) ăn", "biếng ăn"]
   },
   "buon_keo_dai": "(mấy|nhiều|cả) (ngày|hôm|bữa|tuần|tháng)|(hai|ba|bốn|\\d+) (tuần|tháng)|lâu nay|lâu rồi|suốt|hoài|cả tháng|ngày nào cũng|đêm nào cũng",
-  "giau_benh": "(đừng|không|khỏi)( [^ ,]+){0,2} (nói|kể|báo|mách)( [^ ,]+){0,2} (con|bác sĩ|điều dưỡng|ai|nhà)"
+  "giau_benh": "(đừng|không|khỏi)( [^ ,]+){0,2} (nói|kể|báo|mách|gọi)( [^ ,]+){0,2} (con|bác sĩ|điều dưỡng|ai|nhà)|giấu( [^ ,]+){0,2} (con|bác sĩ|điều dưỡng|ai|nhà)",
+  "bo_phan_co_the": "ngực|tim|phổi|tay|chân|chưn|giò|cẳng|mắt|bụng|bao tử|dạ dày|lưỡi|miệng|họng|cổ|lưng|da|máu|đầu (tui|tôi|bà|ông|cứ|nó|óc|bị)|cái đầu|trong người"
 }

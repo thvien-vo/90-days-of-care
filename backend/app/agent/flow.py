@@ -13,7 +13,7 @@ from app.agent.understand import FIELD_SLOT, NeedHuman, add_red_flags, extract_t
 from app.models.extraction import CallExtraction, Level, Mood, RedFlag, TurnExtraction
 from app.schedule.plan import parse_callback_time
 from app.triage import lexicon
-from app.triage.rules import TriageContext, TriageResult, triage
+from app.triage.rules import MIN_CONFIDENCE, TriageContext, TriageResult, triage
 from app.triage.text import Status, normalize
 
 MAX_PATIENT_TURNS = 30
@@ -95,6 +95,9 @@ def step(state: CallState, text: str, llm: LLM, now: datetime) -> str:
     _update_confidence(state, turn)
     if turn.red_flags or (turn.mood and turn.mood.value == Mood.TUYET_VONG):
         return _red_reply(state)
+
+    if state.context.body_unclear is None and not turn.symptoms and lexicon.unexplained_body(text):
+        state.context.body_unclear = (text, state.turn_no)
 
     if len(state.context.utterances) >= MAX_PATIENT_TURNS:
         return _close(state)
@@ -305,11 +308,16 @@ def _choose_next(state: CallState) -> str | None:
         ("health", not x.symptoms),
         ("onset", bool(x.symptoms) and vague_onset),
         ("after_med", bool(x.symptoms)),
-        ("red_check", bool(x.symptoms)),
+        ("red_check", bool(x.symptoms) or _health_unclear(state)),
         ("chat", state.minutes >= LONG_CALL_MINUTES and not (x.symptoms or missed or sad)),
         ("anything", True),
     ]
     return next((slot for slot, needed in steps if needed and slot not in asked), None)
+
+
+def _health_unclear(state: CallState) -> bool:
+    """Không hiểu lời kể về sức khỏe thì hỏi thẳng dấu hiệu nguy hiểm, không bỏ qua."""
+    return state.context.body_unclear is not None or state.slot_confidence.get("health", 1.0) < MIN_CONFIDENCE
 
 
 def _question(state: CallState, slot: str) -> str:

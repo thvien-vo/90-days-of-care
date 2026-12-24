@@ -32,6 +32,7 @@ class TriageContext(BaseModel):
     resolved_red: list[tuple[str, str]] = []
     red_check_yes: tuple[str, int] | None = None
     red_check_unclear: bool = False
+    body_unclear: tuple[str, int] | None = None
     sad_lasting: str | None = None
     incomplete: bool = False
     utterances: list[str] = []
@@ -106,6 +107,11 @@ def _yellow(x: CallExtraction, ctx: TriageContext) -> list[TriageReason]:
         out.append(TriageReason(code="khong_chac", level=Level.VANG, text="AI chưa rõ người bệnh có uống thuốc không"))
     elif x.confidence < MIN_CONFIDENCE:
         out.append(TriageReason(code="khong_chac", level=Level.VANG, text="AI không chắc về lời kể"))
+    if ctx.body_unclear and not x.symptoms and not x.red_flags:
+        quote, turn_no = ctx.body_unclear
+        out.append(TriageReason(
+            code="co_the_chua_ro", level=Level.VANG, text="Có nhắc tới cơ thể nhưng AI chưa hiểu", quote=quote, turn_no=turn_no
+        ))
     if ctx.red_check_unclear:
         out.append(TriageReason(code="khong_chac_do", level=Level.VANG, text="Chưa rõ có đau ngực hay khó thở không"))
     return out
