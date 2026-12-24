@@ -5,7 +5,6 @@ import { StaffMenu } from "./components/StaffMenu";
 import { Empty, Failed, Skeleton } from "./components/States";
 import { Toasts } from "./components/Toasts";
 import { CareProvider, useCare } from "./lib/care";
-import type { Info } from "./lib/api";
 import { useRoute } from "./lib/route";
 import { DieuDuong } from "./pages/DieuDuong";
 import { GoiDien } from "./pages/GoiDien";
@@ -50,9 +49,9 @@ export function App() {
 }
 
 function Shell({ error, retry }: { error: string; retry: () => void }) {
-  const { info, queue, radar } = useCare();
+  const { queue, radar } = useCare();
   const [page = "", ...rest] = useRoute();
-  const { nav, title, content } = pick(page, rest, info);
+  const { nav, title, content } = pick(page, rest);
   useEffect(() => {
     document.title = `${title} | 90 Days of Care`;
   }, [title]);
@@ -89,7 +88,7 @@ function Shell({ error, retry }: { error: string; retry: () => void }) {
   );
 }
 
-function pick(page: string, rest: string[], info: Info) {
+function pick(page: string, rest: string[]) {
   const id = Number(rest[0]) || null;
   switch (page) {
     case "":
@@ -103,7 +102,7 @@ function pick(page: string, rest: string[], info: Info) {
     case "cuoc-goi":
       return { nav: "/cuoc-goi", title: "Cuộc gọi", content: <GoiDien patientId={id} /> };
     case "don-thuoc":
-      return { nav: "/don-thuoc", title: "Đơn thuốc", content: <NhapDon isMock={info.ocr.name === "mock"} /> };
+      return { nav: "/don-thuoc", title: "Đơn thuốc", content: <NhapDon /> };
     case "lich-90-ngay":
       return { nav: "/lich-90-ngay", title: "Lịch 90 ngày", content: <TuaNhanh /> };
     case "tin-hieu-thuoc":
