@@ -20,17 +20,32 @@ Kiểm tra trên PyPI, npm và GitHub ngày 24/12/2026.
 | vitest | 5.1.2 | MIT | 16/12/2026 | Test giao diện |
 | @fontsource/be-vietnam-pro | 5.3.1 | OFL-1.1 | 06/12/2026 | Phông chữ, không cần mạng |
 
+Chỉ cài khi muốn nghe và nói ngay trên máy (`backend/requirements-local.txt`), kiểm tra ngày 25/12/2026:
+
+| Gói | Phiên bản | Giấy phép | Bản phát hành gần nhất | Dùng để |
+|---|---|---|---|---|
+| faster-whisper | 1.2.1 | MIT | 31/10/2025, repo còn cập nhật tháng 12/2026 | Nghe tiếng Việt |
+| ctranslate2 (đi kèm) | 4.9.4 | MIT | 18/12/2026 | Chạy mô hình nghe |
+| onnxruntime (đi kèm) | 1.32.0 | MIT | 13/11/2026 | Chạy giọng đọc |
+| piper-tts | 1.9.2 | **GPL-3.0** | 15/12/2026 | Đọc tiếng Việt |
+
+GPL-3.0 đòi mở mã nguồn khi phân phối phần mềm gộp chung. Ở đây Piper là một chương trình riêng, người dùng tự cài, hệ thống chỉ gọi qua HTTP và không chép code của nó vào repo. Nếu sau này đóng gói bán kèm thì phải hỏi người rành luật trước.
+
 Với các gói npm, cột ngày là lần cập nhật gần nhất trên npm.
 
-## Mô hình đã dùng để thử, không nằm trong repo
+## Mô hình và giọng đọc, không nằm trong repo
 
 | Mô hình | Điều khoản | Dùng để |
 |---|---|---|
+| whisper large-v3-turbo của OpenAI, bản chuyển đổi `deepdml/faster-whisper-large-v3-turbo-ct2` | MIT | Nghe tiếng Việt. 1,6 GB, tải bằng `python -m app.tai_giong`. |
+| Giọng Piper `vi_VN-vais1000-medium` | Kho giọng ghi MIT. Dữ liệu thu âm VAIS-1000 ghi CC BY 4.0, phải ghi nguồn: VAIS-1000 Vietnamese Speech Synthesis Corpus, IEEE DataPort. | Đọc tiếng Việt. 63 MB, tải bằng lệnh trên. |
 | gemma3:4b, chạy bằng Ollama trên máy | Gemma Terms of Use của Google, không phải giấy phép mã nguồn mở. Có danh sách mục đích bị cấm. | Thử phần hiểu lời kể mà không gửi dữ liệu ra ngoài. Cần đọc kỹ điều khoản nếu dùng ngoài phạm vi thử. |
 
 ## Đã xem nhưng không đưa vào bản MVP
 
 | Gói | Giấy phép | Kết quả |
 |---|---|---|
+| Giọng Piper `vi_VN-25hours_single` | Không rõ | Không dùng vì không rõ giấy phép dữ liệu. |
+| Giọng Piper `vi_VN-vivos` | CC BY-NC-SA 4.0 | Không dùng vì cấm mục đích thương mại. |
 | pipecat-ai 1.19.0 | BSD-2-Clause | Đã thử ở môi trường riêng: pipeline chạy được kịch bản cuộc gọi bằng chữ trên Windows. Chưa thử với âm thanh vì cần dịch vụ nhận giọng nói tiếng Việt theo luồng, đội chưa có khóa. Bản MVP dùng cách ghi âm từng lượt nói. |
 | hassanabbas16/gauntlet | MIT | Chỉ xem mô tả trên GitHub, không dùng code. |

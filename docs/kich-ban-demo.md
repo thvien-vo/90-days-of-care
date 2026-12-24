@@ -2,7 +2,7 @@
 
 ## Chuẩn bị
 
-1. Chạy máy chủ, mở http://127.0.0.1:8000 bằng Chrome.
+1. Bấm đúp `chay.bat` để nghe nói bằng Chrome, hoặc chạy `.\chay.ps1 -TrenMay` để nghe nói ngay trên máy, không cần mạng.
 2. Bấm tên người trực ở góc dưới bên trái, chọn **Đặt lại demo**, rồi **Đặt lại**. Làm việc này ngay trong ngày quay, vì lịch tính theo ngày hiện tại.
 3. Mở hai cửa sổ: **Cuộc gọi** (http://127.0.0.1:8000/cuoc-goi/1) đóng vai điện thoại bà Hoa, và **Cần gọi** (http://127.0.0.1:8000) của điều dưỡng.
 4. Cho phép micro, gọi thử một lần, nghe lại một đoạn, rồi đặt lại demo lần nữa.
@@ -29,7 +29,7 @@
 | 1:43 | Trang **Lịch 90 ngày**: **Tới cuộc kế tiếp**, **Bà đang bận** | "Bà bận thì AI hẹn lại trong ngày, không tính là lỡ." |
 | 1:52 | **Tới cuộc kế tiếp**, **Không ai nghe**, làm 3 lần | "Lỡ ba cuộc liên tiếp thì báo điều dưỡng. Cả 90 ngày là 24 cuộc, 78 phút." |
 | 2:05 | Trang **Tín hiệu thuốc** | "Thuốc A từ 8 lên 9 ca chóng mặt trên 40 người, các thuốc khác 20 trên 1.000. Đây là tín hiệu, chưa phải kết luận, dược sĩ kiểm tra trước." |
-| 2:22 | Trang **Kiểm thử**, **Bộ thi mới** | "Chúng tôi viết đề trước, khóa lại, rồi chấm một lần với 200 bệnh nhân ảo. Xếp đúng mức 92%. Còn sót 4 trên 50 ca Đỏ. Thêm mô hình nhỏ thì hết sót nhưng báo nhầm nhiều. Vì vậy AI không thay người trực." |
+| 2:22 | Trang **Kiểm thử**, **Bộ thi mới** | "Chúng tôi viết đề trước, khóa lại, rồi chấm một lần với 200 bệnh nhân ảo. Kết quả chưa đạt: xếp đúng mức 78%, và 21 trên 50 ca khẩn cấp chưa được xếp Đỏ. Chúng tôi nói rõ để biết phải sửa gì. AI không thay người trực." |
 | 2:45 | | "90 Days of Care, để không ai phải một mình giữa hai lần khám." |
 
 ## Phần thêm, dùng khi giám khảo hỏi
@@ -37,6 +37,7 @@
 | Muốn cho xem | Làm |
 |---|---|
 | Ca Đỏ | Trang Cuộc gọi, chọn **Ông Tư**, bấm **Nghe**, nói "Ừ, ông nghe", rồi "Ông đau ngực quá". Sang trang Cần gọi: có biểu ngữ đỏ và chuông, bấm **Tôi đã nhận**. |
+| Nghi Đỏ | Chạy `.\chay.ps1 -TrenMay -MoHinh`. Mức này chỉ có khi mô hình nghi mà từ khóa không thấy, nên không chắc lần nào cũng ra. Nên giải thích bằng lời. |
 | Người bệnh tự gọi | Trang Cuộc gọi, chọn bà Hoa, bấm **Gọi cho cháu**, kể "Mấy bữa nay bà chóng mặt". Khi AI hỏi báo con gái, nói "Ừ, nhắn đi". Cuối cuộc gọi hiện tin soạn sẵn, chưa gửi cho ai. |
 | Nhập đơn thuốc | Trang Đơn thuốc, **Dùng đơn mẫu**, so với ảnh bên trái, đánh dấu đã so, **Tiếp tục**, nhập người bệnh, **Tạo lịch gọi**. Nói rõ phần đọc ảnh là giả lập. |
 | Ghi chép của điều dưỡng | Ngay dưới bài của bà Hoa: **Gọi lại** rồi **Đã gọi xong** (có Hoàn tác trong 7 giây), **Ghi chú**, **Đổi mức** kèm lý do. Bấm tên bà để mở hồ sơ: lịch 90 ngày, các cuộc gọi, điều AI nhớ, nhật ký. |
@@ -48,9 +49,9 @@
 
 | Sự cố | Cách xử lý |
 |---|---|
-| Mất mạng | Chrome không nghe được giọng nói. Màn hình báo và chuyển sang ô gõ chữ, gõ đúng các câu ở trên. Các trang khác vẫn chạy. |
+| Mất mạng | Tắt hệ thống, chạy lại bằng `.\chay.ps1 -TrenMay`. Nếu chưa tải mô hình: Chrome không nghe được giọng nói. Màn hình báo và chuyển sang ô gõ chữ, gõ đúng các câu ở trên. Các trang khác vẫn chạy. |
 | Micro bị chặn | Bấm biểu tượng cạnh thanh địa chỉ, cho phép micro, rồi bấm nút micro. Hoặc gõ chữ. |
-| Máy không đọc tiếng Việt | Chữ vẫn hiện, người dẫn đọc thay. |
+| Máy không đọc tiếng Việt | Chạy bằng `.\chay.ps1 -TrenMay`. Hoặc chữ vẫn hiện, người dẫn đọc thay. |
 | Chrome nghe sai | Bấm nút micro để tắt, rồi gõ câu tiếp theo. |
 | Lỡ tải lại trang | Bấm **Nghe tiếp**, cuộc gọi vẫn còn. |
 | Gõ chữ nên không có thanh nghe lại | Đúng thiết kế: gõ chữ thì không có tiếng. Dùng đoạn video đã quay sẵn. |

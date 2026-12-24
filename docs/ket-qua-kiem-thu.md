@@ -62,6 +62,13 @@ cbd247cd0d29ce6eb1c9357314bee5ea37a2db7e141bd52942d1d022905edb36
 | Viết câu trả lời | 0,37 giây | 0,47 giây |
 | Đọc thành tiếng | 0,13 giây | 0,19 giây |
 
+Đo trọn vòng trên Chrome, từ lúc người bệnh nói xong tới lúc AI bắt đầu nói. Đã gồm 1,3 giây im lặng để chắc là người bệnh nói xong:
+
+| Cấu hình | Số lượt | Kết quả | Mục tiêu dưới 3 giây |
+|---|---|---|---|
+| Nghe, đọc trên máy, hiểu bằng từ khóa | 16 | trung vị 1,56 giây, chậm nhất 1,65 giây | Đạt |
+| Thêm gemma3:4b | 3 | 3,7 tới 5,0 giây | **Chưa đạt** |
+
 Tiếng dùng để đo là do máy đọc, nên chỉ kiểm tra được phần mềm và thời gian. **WER vẫn là "Chưa đo"** cho tới khi người thật đọc 20 câu ở trang Kiểm thử, mục Đo nghe.
 
 ## Thời gian trả lời của gemma3:4b, bản trước

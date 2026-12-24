@@ -20,6 +20,16 @@ Người duyệt: ........................................ Chuyên khoa: .......
 | 8 | Ca tuyệt vọng: dặn đừng ở một mình, gọi người nhà lại gần hoặc gọi 115 | ☐ | |
 | 9 | Thiếu dấu hiệu nào cần thêm? | | |
 
+## Mức Nghi Đỏ: dưới Đỏ, trên Vàng, báo người trực gọi kiểm tra ngay
+
+Dùng khi chỉ mô hình AI nghi có dấu hiệu khẩn, còn bộ từ khóa không thấy. AI hỏi lại đúng một câu.
+
+| # | Đang dùng | Đồng ý | Sửa thành |
+|---|---|---|---|
+| 9a | Người bệnh xác nhận: Đỏ | ☐ | |
+| 9b | Người bệnh nói rõ là không: Vàng, ghi "AI nghi dấu hiệu khẩn, người bệnh nói không có". Có nên giữ Nghi Đỏ vì người bệnh có thể giấu không? | ☐ | |
+| 9c | Trả lời không rõ, im lặng hoặc cúp máy: Nghi Đỏ | ☐ | |
+
 ## Mức Vàng: điều dưỡng gọi lại
 
 | # | Đang dùng | Đồng ý | Sửa thành |

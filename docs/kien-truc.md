@@ -65,7 +65,10 @@ sequenceDiagram
 
 | Rủi ro | Cách chặn | Ở đâu |
 |---|---|---|
-| Mô hình bỏ sót ca Đỏ | Từ khóa chạy trước mô hình. Một trong hai báo Đỏ là Đỏ. | `agent/flow.py`, `triage/lexicon.py` |
+| Mô hình bỏ sót ca Đỏ | Từ khóa chạy trước mô hình. Từ khóa báo Đỏ thì là Đỏ ngay. | `agent/flow.py`, `triage/lexicon.py` |
+| Chỉ mô hình báo Đỏ | AI hỏi lại một câu. Có thì Đỏ. Nói rõ là không thì Vàng, ghi lý do. Không rõ, im lặng hoặc cúp máy thì Nghi Đỏ, báo người trực gọi ngay. | `agent/flow.py`, `triage/rules.py` |
+| Mô hình hỏng hoặc quá 4 giây | Cuộc gọi đi tiếp bằng từ khóa, màn hình và hồ sơ ghi rõ. | `agent/understand.py` |
+| Trang web lạ gửi lệnh vào máy | Chỉ nhận yêu cầu từ trang mở trên chính máy này. | `main.py` |
 | Mô hình bịa | Mục nào không có câu gốc trong lời kể thì bỏ. Riêng dấu hiệu Đỏ giữ lại để người thật kiểm tra. | `agent/understand.py` |
 | Mô hình trả sai định dạng | Thử lại 1 lần, vẫn sai thì chuyển người thật. | `agent/understand.py` |
 | Mô hình nói câu không an toàn | Câu viết lại phải qua bộ kiểm tra, không đạt thì dùng câu mẫu. | `agent/speech.py` |
@@ -87,6 +90,7 @@ Thư mục `backend/data` không nằm trong git. Ảnh đơn thuốc không đ�
 | Cấu hình | Dữ liệu gửi đi |
 |---|---|
 | `mock` | Không có |
+| Nghe và đọc bằng `local` | Không có. Tiếng chưa được phép ghi chỉ nằm trong bộ nhớ, đổi thành chữ rồi bỏ |
 | Nghe bằng Chrome | Tiếng nói tới máy chủ của Google |
 | Mô hình chạy bằng Ollama trên máy | Không có |
 | Dịch vụ tương thích OpenAI ở nơi khác | Chữ của lời kể |

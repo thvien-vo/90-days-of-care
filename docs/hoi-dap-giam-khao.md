@@ -12,28 +12,28 @@ Bộ luật viết bằng code, đọc được từng dòng. Mô hình ngôn ng
 Chưa ai duyệt. Màn hình và file luật đều ghi rõ điều đó. Đội đã soạn sẵn phiếu duyệt từng dòng và cần bác sĩ xem trước khi thử với người thật.
 
 **4. Bỏ sót ca nguy hiểm thì sao?**
-Có bỏ sót. Trên bộ thi mới, bản chỉ dùng từ khóa còn sót 4 trên 50 ca Đỏ, 2 ca trong đó ra Xanh. Mục tiêu là 0, nên chưa đạt. Thêm mô hình gemma3:4b thì không sót ca nào, nhưng báo Đỏ nhầm 31 trên 150 ca. Vì vậy AI không thay người trực. Câu nào nhắc tới cơ thể mà máy không hiểu thì lên Vàng để điều dưỡng gọi, không cho Xanh.
+Có bỏ sót, và chưa đạt mục tiêu. Trên bộ thi mới, 21 trên 50 ca khẩn cấp không được xếp Đỏ. Với bản chỉ dùng từ khóa, 20 ca trong đó ra Vàng, 1 ca ra Xanh. Thêm mô hình gemma3:4b thì vẫn 21 ca: 19 ra Vàng, 2 ra Nghi Đỏ, không ca nào ra Xanh. Vàng thì vẫn có điều dưỡng gọi, nhưng không gọi ngay. Vì vậy AI không thay người trực. Câu nào nhắc tới cơ thể mà máy không hiểu thì lên Vàng để điều dưỡng gọi, không cho Xanh.
 
 **5. Mô hình ngôn ngữ bịa thì sao?**
-Mỗi thông tin phải kèm câu gốc của người bệnh, không khớp thì bỏ. Trả sai định dạng hai lần thì chuyển người thật. Riêng dấu hiệu Đỏ thì giữ lại để người kiểm tra, nên có báo nhầm.
+Mỗi thông tin phải kèm câu gốc của người bệnh, không khớp thì bỏ. Trả sai định dạng hai lần thì chuyển người thật. Riêng dấu hiệu khẩn mà chỉ mô hình nghe ra thì AI hỏi lại người bệnh một câu. Trả lời không rõ thì lên Nghi Đỏ để người trực gọi kiểm tra ngay.
 
 **6. Đã dùng VNPT AI chưa?**
-Chưa, vì đội chưa có tài liệu và khóa. Chỗ gắn SmartVoice, SmartBot, SmartReader đã tách riêng, có bộ test chung chờ sẵn. Phần nghe nói đang dùng Chrome, đọc đơn thuốc đang là giả lập.
+Chưa, vì đội chưa có tài liệu và khóa. Chỗ gắn SmartVoice, SmartBot, SmartReader đã tách riêng, có bộ test chung chờ sẵn. Phần nghe nói dùng Chrome, hoặc faster-whisper và Piper chạy ngay trên máy. Đọc đơn thuốc đang là giả lập.
 
 **7. Vậy AI trong bản demo là gì?**
-Mặc định, phần hiểu lời kể chạy bằng từ khóa, chưa phải mô hình ngôn ngữ. Đội đã thử thêm mô hình nhỏ chạy trên máy (gemma3:4b), mỗi lượt mất khoảng 1,5 giây. Nó chưa đủ tốt để bật mặc định: xếp đúng mức 77,5%, trong khi chỉ từ khóa là 92,0%.
+Mặc định, phần hiểu lời kể chạy bằng từ khóa, chưa phải mô hình ngôn ngữ. Đội đã thử thêm mô hình nhỏ chạy trên máy (gemma3:4b), mỗi lượt chậm hơn khoảng 2 đến 3 giây. Trên bộ thi mới nó không bắt thêm được ca Đỏ nào và xếp đúng mức 77,5%, chỉ từ khóa là 78,0%. Vì vậy chưa bật mặc định.
 
 **8. Có gọi được qua điện thoại thật không?**
 Chưa. Cuộc gọi đang giả lập trên trang web. Lịch gọi tính thật, nhưng khi demo người dùng tự bấm nghe.
 
 **9. Bà cụ nói giọng địa phương, nói lan man có hiểu không?**
-Có thử bằng chữ: 50 người lan man và 50 người giọng ba miền trong mỗi bộ thi. Chưa đo trên tiếng nói thật, nên tỉ lệ nghe sai chữ ghi là "Chưa đo".
+Có thử bằng chữ: 50 người lan man và 50 người giọng ba miền trong mỗi bộ thi. Kết quả bằng chữ trên bộ thi mới: đúng mức 36 trên 50 người lan man, 43 trên 50 người giọng ba miền, tính theo bản chỉ từ khóa. Chưa đo trên tiếng nói thật, nên tỉ lệ nghe sai chữ ghi là "Chưa đo".
 
 **10. Bệnh nhân ảo tự viết thì có khách quan không?**
 Có giới hạn. Đáp án được viết trước, bộ thi mới được khóa bằng mã băm và chỉ chạy một lần mỗi cấu hình. Nhưng đề do chính đội viết, chưa có bác sĩ xem, nên không thay được thử nghiệm với người thật.
 
 **11. Dữ liệu người bệnh được bảo vệ thế nào?**
-Bản này chỉ có dữ liệu giả lập, chạy trên một máy. AI xin phép trước khi ghi âm, từ chối thì vẫn gọi nhưng không lưu tiếng, đổi ý thì xóa. Khi dùng tính năng nghe của Chrome, tiếng nói đi qua máy chủ Google, màn hình có ghi. Chưa có đăng nhập, nên chưa dùng được ở bệnh viện.
+Bản này chỉ có dữ liệu giả lập, chạy trên một máy. AI xin phép trước khi ghi âm, từ chối thì vẫn gọi nhưng không lưu tiếng, đổi ý thì xóa. Khi dùng tính năng nghe của Chrome, tiếng nói đi qua máy chủ Google, màn hình có ghi. Bật nghe trên máy thì tiếng không rời khỏi máy. Chưa có đăng nhập, nên chưa dùng được ở bệnh viện.
 
 **12. Radar chứng minh được thuốc gây tác dụng phụ không?**
 Không. Radar chỉ cho thấy một triệu chứng gặp ở người dùng thuốc này nhiều hơn thuốc khác. Dược sĩ kiểm tra trước. Số trên màn hình tính từ 1.040 người giả lập.
