@@ -22,6 +22,12 @@ Kiểm tra trên PyPI, npm và GitHub ngày 24/12/2026.
 
 Với các gói npm, cột ngày là lần cập nhật gần nhất trên npm.
 
+## Mô hình đã dùng để thử, không nằm trong repo
+
+| Mô hình | Điều khoản | Dùng để |
+|---|---|---|
+| gemma3:4b, chạy bằng Ollama trên máy | Gemma Terms of Use của Google, không phải giấy phép mã nguồn mở. Có danh sách mục đích bị cấm. | Thử phần hiểu lời kể mà không gửi dữ liệu ra ngoài. Cần đọc kỹ điều khoản nếu dùng ngoài phạm vi thử. |
+
 ## Đã xem nhưng không đưa vào bản MVP
 
 | Gói | Giấy phép | Kết quả |
