@@ -3,9 +3,10 @@
 import threading
 from contextlib import asynccontextmanager
 from datetime import date
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import db
@@ -15,6 +16,7 @@ from app.config import REPO_ROOT, get_settings
 from app.seed import seed
 from app.triage.lexicon import RULES_STATUS
 
+LOCAL_NAMES = ("127.0.0.1", "localhost", "testserver")
 WARM_EVERY = 240  # giây
 DIST = REPO_ROOT / "frontend" / "dist"
 
@@ -47,6 +49,20 @@ def _keep_warm(llm, stop: threading.Event) -> None:
 
 
 app = FastAPI(title="90 Days of Care (dữ liệu giả lập)", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def only_this_machine(request: Request, call_next):
+    """Chưa có đăng nhập, nên chỉ nhận yêu cầu từ trang mở trên chính máy này.
+
+    Không có bước này thì một trang web lạ mở trong cùng trình duyệt có thể gửi lệnh, hoặc đọc dữ liệu bằng cách trỏ tên miền về 127.0.0.1.
+    """
+    origin = request.headers.get("origin")
+    if request.url.hostname not in LOCAL_NAMES or (origin and urlsplit(origin).hostname not in LOCAL_NAMES):
+        return JSONResponse({"detail": "Chỉ mở được từ trang trên máy này"}, 403)
+    return await call_next(request)
+
+
 app.include_router(calls.router)
 app.include_router(nurse.router)
 app.include_router(radar.router)
