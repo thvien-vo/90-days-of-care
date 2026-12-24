@@ -9,7 +9,7 @@ from pydantic import BaseModel, ValidationError
 from app.adapters.base import LLM, AdapterError, ExtractRequest, MemoryRequest
 from app.adapters.llm_mock import MockLLM
 from app.agent import nlu, speech
-from app.agent.keywords import extract_by_keywords
+from app.agent.keywords import HAPPY, extract_by_keywords
 from app.agent.understand import FIELD_SLOT, ModelDown, NeedHuman, add_keywords, add_red_flags, extract_turn, merge_turn
 from app.models.extraction import CallExtraction, Level, Mood, RedFlag, TurnExtraction
 from app.schedule.plan import parse_callback_time
@@ -287,7 +287,7 @@ def _handle_answer(state: CallState, turn: TurnExtraction, text: str, llm: LLM, 
         state.retried.append(slot)
         return _speak(state, slot, f"{speech.ASK_AGAIN} {_question(state, slot)}")
     _record_answer(state, text, llm)
-    return _next(state, llm, text, _acknowledge(state, turn))
+    return _next(state, llm, text, _acknowledge(state, turn, text))
 
 
 def _wants_to_leave(text: str) -> bool:
@@ -364,7 +364,7 @@ def _answer_patient_question(state: CallState, text: str) -> str:
     return ""
 
 
-def _acknowledge(state: CallState, turn: TurnExtraction) -> str:
+def _acknowledge(state: CallState, turn: TurnExtraction, text: str) -> str:
     x = state.extraction
     if turn.reason and x.missed_dose and x.missed_dose.value and "ack_reason" not in state.asked:
         state.asked.append("ack_reason")
@@ -373,7 +373,7 @@ def _acknowledge(state: CallState, turn: TurnExtraction) -> str:
         return state.say(speech.CHEER)
     if turn.symptoms and state.slot not in ("onset", "after_med"):
         return "Dạ cháu ghi lại rồi ạ."
-    return {"onset": "Dạ vâng ạ.", "after_med": "Dạ cháu hiểu rồi ạ.", "consent": "Dạ cháu cảm ơn ạ.", "meds": "Dạ vâng ạ.", "memory": "Dạ cháu cảm ơn {p} đã kể ạ.", "chat": "Dạ nghe thích quá ạ."}.get(
+    return {"onset": "Dạ vâng ạ.", "after_med": "Dạ cháu hiểu rồi ạ.", "consent": "Dạ cháu cảm ơn ạ.", "meds": "Dạ vâng ạ.", "memory": "Dạ cháu cảm ơn {p} đã kể ạ.", "chat": "Dạ nghe thích quá ạ." if HAPPY.search(normalize(text)) and nlu.yes_no(text) is not False else "Dạ vâng ạ."}.get(
         state.slot, ""
     ).format(p=state.pronoun)
 
