@@ -12,7 +12,7 @@ Kiểm tra trên PyPI, npm và GitHub ngày 24/12/2026.
 | httpx | 0.29.0 | BSD-3-Clause | 26/11/2026 | Gọi dịch vụ AI, test API |
 | pytest | 9.2.0 | MIT | 27/10/2026 | Test |
 | vigipy | 3.5.1 | MIT | 21/10/2026 | Đối chiếu PRR của Radar, chỉ dùng trong test |
-| scipy | theo vigipy | BSD-3-Clause | chưa xem | Đối chiếu khi bình phương, chỉ dùng trong test |
+| scipy | 1.18.1 | BSD | 21/08/2026 | Đối chiếu khi bình phương, chỉ dùng trong test |
 | react, react-dom | 19.3.1 | MIT | 22/12/2026 | Giao diện |
 | vite | 8.4.6 | MIT | 24/12/2026 | Build giao diện |
 | @vitejs/plugin-react | 6.4.0 | MIT | 22/12/2026 | Build giao diện |
