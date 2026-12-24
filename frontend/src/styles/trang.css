@@ -43,12 +43,13 @@
 .finding h3 { margin-bottom: 6px; }
 .finding-note { margin-top: -12px; }
 .bars { display: grid; gap: 16px; }
+.bars + p { margin-top: 16px; }
 .bars dt { font-weight: 600; margin-bottom: 4px; }
 .bars dd { margin: 0; display: grid; grid-template-columns: 1fr 64px; gap: 4px 12px; align-items: center; }
 .bars dd b { font-size: 16px; font-variant-numeric: tabular-nums; }
 .bars small { grid-column: 1 / -1; }
 .bar { height: 12px; border-radius: 6px; background: var(--fill); position: relative; overflow: hidden; }
-.bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); min-width: 2px; border-radius: 6px; background: var(--sub); }
+.bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: 6px; background: var(--sub); }
 .bar[data-kind="mine"]::after { background: var(--violet); }
 .review { display: flex; gap: 8px; margin: 8px 0; }
 .review select { width: 170px; }
