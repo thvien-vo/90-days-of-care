@@ -1,0 +1,98 @@
+export type Level = "xanh" | "vang" | "do";
+
+export interface Info {
+  simulated: boolean;
+  rules_status: string;
+  stt: { name: string; in_browser: boolean };
+  tts: { name: string; in_browser: boolean };
+  llm: { name: string; model: string };
+}
+
+export interface PatientSummary {
+  id: number;
+  name: string;
+  age: number;
+  condition: string;
+  today_call: { at: string; minutes: number; day: number } | null;
+}
+
+export interface Turn {
+  turn_no: number;
+  speaker: "ai" | "nguoi_benh";
+  text: string;
+  start_ms: number;
+  end_ms: number;
+  has_audio: boolean;
+}
+
+export interface Call {
+  id: number;
+  patient_id: number;
+  patient_name: string;
+  finished: boolean;
+  outcome: string | null;
+  recording_allowed: boolean | null;
+  elapsed_ms: number;
+  turn_no: number;
+  emergency: boolean;
+  turns: Turn[];
+}
+
+export interface Span {
+  start_ms: number;
+  end_ms: number;
+}
+
+export interface TurnInput {
+  text: string;
+  expected_turn: number;
+  source: "chu" | "giong_noi";
+  timing: Span;
+  ai_timing: Span | null;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, init);
+  } catch {
+    throw new ApiError(0, "Mất kết nối với máy chủ");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const detail = typeof body?.detail === "string" ? body.detail : `Máy chủ báo lỗi ${response.status}`;
+    throw new ApiError(response.status, detail);
+  }
+  return response.json() as Promise<T>;
+}
+
+export function send<T>(path: string, body: unknown = {}, method = "POST"): Promise<T> {
+  return request<T>(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+export const audioUrl = (callId: number, turnNo: number) => `/api/calls/${callId}/audio/${turnNo}`;
+
+export const callApi = {
+  active: (patientId: number) => request<Call | null>(`/patients/${patientId}/active-call`),
+  get: (id: number) => request<Call>(`/calls/${id}`),
+  answer: (patientId: number) => send<Call>(`/patients/${patientId}/call`),
+  decline: (patientId: number) => send<{ alert_created: boolean }>(`/patients/${patientId}/decline`),
+  turn: (id: number, input: TurnInput) => send<Call>(`/calls/${id}/turns`, input),
+  end: (id: number) => send<Call>(`/calls/${id}/end`),
+  uploadAudio: (id: number, turnNo: number, clipStartMs: number, wav: Blob) =>
+    request(`/calls/${id}/audio/${turnNo}?clip_start_ms=${Math.round(clipStartMs)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "audio/wav" },
+      body: wav,
+    }),
+};
+export type CallApi = typeof callApi;
