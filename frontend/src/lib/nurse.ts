@@ -1,4 +1,8 @@
-import { request, send, type Level } from "./api";
+import { request, type Level } from "./api";
+
+/** keepalive: rời trang giữa chừng thì trình duyệt vẫn gửi nốt. */
+const save = (path: string, body: unknown) =>
+  request(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true });
 
 export interface Evidence {
   call_id: number;
@@ -66,10 +70,10 @@ export const nurseApi = {
   staff: () => request<string[]>("/staff"),
   queue: () => request<Queue>("/queue"),
   patient: (id: number) => request<PatientDetail>(`/patients/${id}`),
-  called: (id: number, staff: string, alert_ids: number[], note: string) => send(`/patients/${id}/called`, { staff, alert_ids, note }),
-  seen: (id: number, staff: string, alert_ids: number[]) => send(`/patients/${id}/seen`, { staff, alert_ids }),
-  note: (id: number, staff: string, note: string) => send(`/patients/${id}/notes`, { staff, note }),
+  called: (id: number, staff: string, alert_ids: number[], note: string) => save(`/patients/${id}/called`, { staff, alert_ids, note }),
+  seen: (id: number, staff: string, alert_ids: number[]) => save(`/patients/${id}/seen`, { staff, alert_ids }),
+  note: (id: number, staff: string, note: string) => save(`/patients/${id}/notes`, { staff, note }),
   level: (id: number, staff: string, alert_ids: number[], level: Level, reason: string) =>
-    send(`/patients/${id}/level`, { staff, alert_ids, level, reason }),
-  forget: (memoryId: number, staff: string) => request(`/memories/${memoryId}?staff=${encodeURIComponent(staff)}`, { method: "DELETE" }),
+    save(`/patients/${id}/level`, { staff, alert_ids, level, reason }),
+  forget: (memoryId: number, staff: string) => request(`/memories/${memoryId}?staff=${encodeURIComponent(staff)}`, { method: "DELETE", keepalive: true }),
 };

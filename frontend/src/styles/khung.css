@@ -1,0 +1,84 @@
+/* Khung trang: menu trái 244px, còn biểu tượng dưới 1024px, thành thanh dưới cùng dưới 768px. */
+.app { display: flex; min-height: 100dvh; }
+.side {
+  width: 244px;
+  flex: none;
+  border-right: 1px solid var(--line);
+  padding: 26px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100dvh;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fff;
+}
+.logo { font-weight: 800; font-size: 21px; letter-spacing: -0.02em; padding: 0 12px 24px; background: var(--gb); -webkit-background-clip: text; background-clip: text; color: transparent; align-self: flex-start; }
+.nav { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 12px; border-radius: 8px; font-size: 16px; position: relative; flex: none; }
+.nav:hover { background: var(--fill); }
+.nav svg { color: var(--mau); flex: none; }
+.nav[aria-current] { font-weight: 700; --net: 2.6; }
+.nav i { margin-left: auto; background: linear-gradient(135deg, #e02a48, #c2185b); color: #fff; font-weight: 700; font-size: 12px; line-height: 20px; min-width: 20px; text-align: center; border-radius: 10px; padding: 0 6px; }
+.side .ft { margin-top: auto; padding: 0 12px 8px; }
+.ft { font-size: 13px; color: var(--sub); }
+.me .menu-open { display: flex; gap: 12px; align-items: center; justify-content: flex-start; padding: 8px 12px; height: auto; width: 100%; line-height: 1.45; text-align: left; font-size: 15px; }
+.side .me .menu-box { bottom: calc(100% + 4px); left: 0; }
+.me-compact .menu-open { padding: 0; width: 36px; border-radius: 50%; }
+.me-compact .av-staff { --s: 32px; }
+.me-compact .menu-box { right: 0; top: calc(100% + 6px); }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.main:has(> .split) { height: 100dvh; position: sticky; top: 0; }
+.sim { display: none; font-size: 13px; color: var(--sub); background: var(--fill); padding: 5px 18px; text-align: center; }
+.offline { background: var(--ink); color: #fff; padding: 8px 20px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.offline button { color: #fff; height: 30px; }
+.offline button:hover { background: #2a323d; }
+
+.hd { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--line); z-index: 3; padding: 18px 20px 0; }
+.hd-row { display: flex; align-items: center; gap: 8px; min-height: 29px; }
+.hd-tools { margin-left: auto; display: none; gap: 10px; align-items: center; }
+.hd:not(:has(.tabs, .steps)) { padding-bottom: 16px; }
+
+.split { flex: 1; min-height: 0; display: flex; }
+.list { width: 360px; flex: none; border-right: 1px solid var(--line); overflow-y: auto; }
+.list .hd { padding: 26px 24px 16px; border: 0; }
+.pane { flex: 1; min-width: 0; overflow-y: auto; }
+
+@media (min-width: 1024px) {
+  .prof > header h1, .hd h1 { letter-spacing: 0; }
+  .main > .hd { display: none; } /* Trang cá nhân đã có tên lớn, tiêu đề này chỉ cần trên màn hình hẹp. */
+}
+@media (min-width: 1280px) {
+  .app[data-page="/"] .side .ft { display: none; } /* Cột phải đã ghi. */
+  .app[data-page="/"] .side .me { margin-top: auto; }
+}
+@media (max-width: 1279px) {
+  .hd-tools { display: flex; }
+  .hd-tools .me { display: none; }
+}
+@media (max-width: 1023px) {
+  .side { width: 72px; align-items: center; padding-inline: 8px; }
+  .logo { align-self: center; padding-inline: 0; }
+  .logo span, .nav span, .side .ft, .side .me-name { display: none; }
+  .nav { width: 48px; justify-content: center; }
+  .nav i { position: absolute; top: 2px; right: 0; margin: 0; }
+  .side .me { margin-top: auto; }
+  .side .me .menu-open { padding: 4px; }
+  .sim { display: block; }
+}
+@media (max-width: 767px) {
+  .app { padding-bottom: 60px; }
+  .side { position: fixed; inset: auto 0 0; width: auto; height: 60px; flex-direction: row; justify-content: space-around; padding: 0 8px; border: 0; border-top: 1px solid var(--line); gap: 0; }
+  .side .logo, .side .me, .nav[href="/kiem-thu"] { display: none; }
+  .nav svg { width: 26px; height: 26px; }
+  .nav:not([aria-current]) svg { color: var(--ink); }
+  .nav[aria-current] { --net: 2.2; }
+  .hd-tools .me { display: block; }
+  .hd, .list .hd { padding: 12px 16px 0; }
+  .hd:not(:has(.tabs, .steps)), .list .hd { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .hd h1 { font-size: 22px; }
+  .main:has(> .split) { height: calc(100dvh - 60px); }
+  .list { width: 100%; border: 0; }
+  .split[data-open="true"] .list, .split[data-open="false"] > :not(.list) { display: none; }
+}

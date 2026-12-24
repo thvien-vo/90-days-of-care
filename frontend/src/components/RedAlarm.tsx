@@ -1,43 +1,45 @@
 import { useEffect, useState } from "react";
 import { startAlarm } from "../lib/alarm";
-import { capital, waited } from "../lib/format";
+import { useCare } from "../lib/care";
+import { ago, capital } from "../lib/format";
 import { nurseApi, type Waiting } from "../lib/nurse";
+import { toast, toastError } from "../lib/toast";
 import { Icon } from "./Icon";
+import { Link } from "./Link";
 
 /** Biểu ngữ và chuông khi có ca Đỏ chưa ai nhận. Nhận rồi thì tắt chuông, ca vẫn nằm trong danh sách. */
-export function RedAlarm({ waiting, now, staff, onSeen }: { waiting: Waiting[]; now: string; staff: string; onSeen: () => Promise<void> }) {
+export function RedAlarm() {
+  const { queue, staff, refresh } = useCare();
   const [audible, setAudible] = useState(true);
-  const [error, setError] = useState("");
-  const red = waiting.filter((w) => w.red_unseen.length > 0);
+  const red = queue.waiting.filter((w) => w.red_unseen.length > 0);
   const ringing = red.length > 0;
   useEffect(() => (ringing ? startAlarm(setAudible) : undefined), [ringing]);
 
   async function take(item: Waiting) {
     try {
       await nurseApi.seen(item.patient_id, staff, item.red_unseen);
-      setError("");
+      toast(`${staff} đã nhận ca ${item.name}`);
     } catch (e) {
-      setError((e as Error).message);
+      toastError(e);
     }
-    await onSeen();
+    await refresh();
   }
-  if (!ringing) return error ? <p className="notice" role="alert">{error}</p> : null;
+  if (!ringing) return null;
   return (
     <section className="red-alarm" role="alert" aria-label="Ca Đỏ chưa có người nhận">
       {red.map((w) => (
         <div key={w.patient_id}>
-          <Icon name="bell" size={44} />
+          <Icon name="bell" size={26} />
           <p>
-            <strong>Ca Đỏ: {capital(w.name)}</strong>
-            {w.reasons[0]?.text}, {waited(w.since, now)}
+            <Link to={`/nguoi-benh/${w.patient_id}`}>Ca Đỏ: {capital(w.name)}</Link>
+            <span>
+              {w.reasons[0]?.text}, {ago(w.since, queue.now)}
+            </span>
           </p>
-          <button className="primary" disabled={!staff} onClick={() => void take(w)}>
-            Tôi đã nhận
-          </button>
+          <button onClick={() => void take(w)}>Tôi đã nhận</button>
         </div>
       ))}
       {!audible && <p>Chuông đang tắt vì Chrome chờ thao tác. Bấm vào chỗ bất kỳ để bật.</p>}
-      {error && <p>{error}</p>}
     </section>
   );
 }

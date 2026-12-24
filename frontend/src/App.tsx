@@ -1,84 +1,124 @@
-import { useEffect, useState } from "react";
-import { Icon } from "./components/Icon";
-import { ResetDemo } from "./components/ResetDemo";
-import { request, type Info } from "./lib/api";
-import { useRoute } from "./lib/useRoute";
+import { useEffect, type CSSProperties } from "react";
+import { Icon, type IconName } from "./components/Icon";
+import { Link } from "./components/Link";
+import { StaffMenu } from "./components/StaffMenu";
+import { Empty, Failed, Skeleton } from "./components/States";
+import { Toasts } from "./components/Toasts";
+import { CareProvider, useCare } from "./lib/care";
+import type { Info } from "./lib/api";
+import { useRoute } from "./lib/route";
 import { DieuDuong } from "./pages/DieuDuong";
 import { GoiDien } from "./pages/GoiDien";
 import { KiemThu } from "./pages/KiemThu";
 import { NhapDon } from "./pages/NhapDon";
 import { Radar } from "./pages/Radar";
+import { TimKiem } from "./pages/TimKiem";
 import { TuaNhanh } from "./pages/TuaNhanh";
 
-const PAGES = [
-  { id: "goi-dien", label: "Gọi điện" },
-  { id: "dieu-duong", label: "Điều dưỡng" },
-  { id: "nhap-don", label: "Nhập đơn" },
-  { id: "tua-nhanh", label: "Tua 90 ngày" },
-  { id: "radar", label: "Radar" },
-  { id: "kiem-thu", label: "Kiểm thử" },
+const NAV: { to: string; label: string; icon: IconName; color: string }[] = [
+  { to: "/", label: "Cần gọi", icon: "home", color: "#E1306C" },
+  { to: "/cuoc-goi", label: "Cuộc gọi", icon: "phone", color: "#0A8F4A" },
+  { to: "/don-thuoc", label: "Đơn thuốc", icon: "file", color: "#D9560B" },
+  { to: "/lich-90-ngay", label: "Lịch 90 ngày", icon: "calendar", color: "#8B2FF0" },
+  { to: "/tin-hieu-thuoc", label: "Tín hiệu thuốc", icon: "pulse", color: "#3355FF" },
+  { to: "/kiem-thu", label: "Kiểm thử", icon: "check", color: "#0E7490" },
 ];
 
 export function App() {
-  const { page, params } = useRoute();
-  const [info, setInfo] = useState<Info | null>(null);
-  const [error, setError] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    request<Info>("/info").then(setInfo, (e: Error) => setError(e.message));
-  }, []);
-
   return (
     <>
-      <header className="top">
-        <a className="brand" href="#/goi-dien">
-          90 Days of Care
-        </a>
-        <nav id="trang" aria-label="Trang" data-open={menuOpen} onClick={() => setMenuOpen(false)}>
-          <ul>
-            {PAGES.map((p) => (
-              <li key={p.id}>
-                <a href={`#/${p.id}`} aria-current={page === p.id ? "page" : undefined}>
-                  {p.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <strong className="simulated">Dữ liệu giả lập</strong>
-        <button className="menu-button" aria-expanded={menuOpen} aria-controls="trang" aria-label="Chọn trang" onClick={() => setMenuOpen(!menuOpen)}>
-          <Icon name="menu" /> <span>Trang</span>
-        </button>
-      </header>
-      <main>
-        {error && (
-          <p className="notice notice-red" role="alert">
-            {error}. Hãy kiểm tra máy chủ rồi tải lại trang.
-          </p>
-        )}
-        {info && page === "goi-dien" && <GoiDien key={params.get("bn")} info={info} patientId={Number(params.get("bn")) || null} />}
-        {info && page === "dieu-duong" && <DieuDuong patientId={Number(params.get("bn")) || null} />}
-        {info && page === "nhap-don" && <NhapDon isMock={info.ocr.name === "mock"} />}
-        {info && page === "tua-nhanh" && <TuaNhanh />}
-        {info && page === "kiem-thu" && <KiemThu />}
-        {info && page === "radar" && <Radar />}
-      </main>
-      {info && (
-        <footer>
-          <ResetDemo />
-          <span>
-            Quy tắc y tế: <strong>{info.rules_status}</strong>
-          </span>
-          <span>
-            Nghe: {serviceName(info.stt.name)}. Nói: {serviceName(info.tts.name)}. Hiểu lời kể: {info.llm.name === "mock" ? "giả lập bằng từ khóa" : info.llm.model}
-          </span>
-        </footer>
-      )}
+      <CareProvider>
+        {({ ready, error, retry }) =>
+          ready ? (
+            <Shell error={error} retry={retry} />
+          ) : (
+            <div className="app">
+              <nav className="side" aria-label="Trang">
+                <span className="logo">90 Days of Care</span>
+              </nav>
+              <main className="main">
+                <div className="feed">{error ? <Failed message={error} onRetry={retry} /> : <Skeleton rows={4} />}</div>
+              </main>
+            </div>
+          )
+        }
+      </CareProvider>
+      <Toasts />
     </>
   );
 }
 
-function serviceName(name: string) {
-  return { mock: "giả lập", browser: "Chrome", vnpt: "VNPT SmartVoice" }[name] ?? name;
+function Shell({ error, retry }: { error: string; retry: () => void }) {
+  const { info, queue, radar } = useCare();
+  const [page = "", ...rest] = useRoute();
+  const { nav, title, content } = pick(page, rest, info);
+  useEffect(() => {
+    document.title = `${title} | 90 Days of Care`;
+  }, [title]);
+  const badge: Record<string, number> = {
+    "/": queue.waiting.length,
+    "/tin-hieu-thuoc": radar?.rows.filter((r) => r.signal && r.review?.status !== "da_kiem_tra").length ?? 0,
+  };
+  return (
+    <div className="app" data-page={nav}>
+      <nav className="side" aria-label="Trang">
+        <Link to="/" className="logo" aria-label="90 Days of Care, về trang đầu">
+          90<span> Days of Care</span>
+        </Link>
+        {NAV.map((n) => (
+          <Link key={n.to} to={n.to} className="nav" title={n.label} aria-current={nav === n.to ? "page" : undefined} style={{ "--mau": n.color } as CSSProperties}>
+            <Icon name={n.icon} />
+            <span>{n.label}</span>
+            {badge[n.to] > 0 && <i>{badge[n.to]}</i>}
+          </Link>
+        ))}
+        <p className="ft">Dữ liệu giả lập. Quy tắc y tế chưa được bác sĩ duyệt.</p>
+        <StaffMenu />
+      </nav>
+      <main className="main">
+        <p className="sim">Dữ liệu giả lập. Quy tắc y tế chưa được bác sĩ duyệt.</p>
+        {error && (
+          <p className="offline" role="alert">
+            {error}. Số liệu có thể đã cũ. <button onClick={retry}>Thử lại</button>
+          </p>
+        )}
+        {content}
+      </main>
+    </div>
+  );
+}
+
+function pick(page: string, rest: string[], info: Info) {
+  const id = Number(rest[0]) || null;
+  switch (page) {
+    case "":
+    case "dang-on":
+    case "da-goi":
+      return { nav: "/", title: "Cần gọi", content: <DieuDuong tab={page} /> };
+    case "tim":
+      return { nav: "", title: "Tìm người bệnh", content: <TimKiem /> };
+    case "cuoc-goi":
+      return { nav: "/cuoc-goi", title: "Cuộc gọi", content: <GoiDien key={id} info={info} patientId={id} /> };
+    case "don-thuoc":
+      return { nav: "/don-thuoc", title: "Đơn thuốc", content: <NhapDon isMock={info.ocr.name === "mock"} /> };
+    case "lich-90-ngay":
+      return { nav: "/lich-90-ngay", title: "Lịch 90 ngày", content: <TuaNhanh /> };
+    case "tin-hieu-thuoc":
+      return { nav: "/tin-hieu-thuoc", title: "Tín hiệu thuốc", content: <Radar /> };
+    case "kiem-thu":
+      return { nav: "/kiem-thu", title: "Kiểm thử", content: <KiemThu /> };
+    default:
+      return {
+        nav: "",
+        title: "Không có trang này",
+        content: (
+          <Empty title="Không có trang này">
+            <p>Địa chỉ có thể đã đổi.</p>
+            <Link className="btn pri" to="/">
+              Về trang Cần gọi
+            </Link>
+          </Empty>
+        ),
+      };
+  }
 }

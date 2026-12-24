@@ -13,13 +13,14 @@ export function callTime(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function waited(since: string, now: string): string {
-  const minutes = Math.max(0, Math.floor((Date.parse(now) - Date.parse(since)) / 60000));
-  if (minutes < 1) return "vừa xong";
-  if (minutes < 60) return `chờ ${minutes} phút`;
-  const hours = Math.floor(minutes / 60);
-  return hours < 24 ? `chờ ${hours} giờ ${minutes % 60} phút` : `chờ ${Math.floor(hours / 24)} ngày`;
-}
+export const OUTCOME_TEXT: Record<string, string> = {
+  hoan_thanh: "Gọi xong",
+  hen_lai: "Bận, hẹn lại",
+  khan_cap: "Khẩn cấp",
+  chuyen_nguoi_that: "Chuyển người thật",
+  ngat_giua_chung: "Ngắt giữa chừng",
+  khong_noi_chuyen: "Không nói gì",
+};
 
 /** Kiểu "2 phút trước". */
 export function ago(since: string, now: string): string {
