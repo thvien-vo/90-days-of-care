@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import db
 from app.adapters.factory import build_adapters
-from app.api import calls, demo, intake, nurse, radar, rehearsal, sim
+from app.api import calls, demo, intake, nurse, radar, rehearsal, sim, wer
 from app.config import REPO_ROOT, get_settings
 from app.seed import seed
 from app.triage.lexicon import RULES_STATUS
@@ -38,6 +38,7 @@ app.include_router(calls.router)
 app.include_router(nurse.router)
 app.include_router(radar.router)
 app.include_router(sim.router)
+app.include_router(wer.router)
 app.include_router(intake.router)
 app.include_router(rehearsal.router)
 app.include_router(demo.router)

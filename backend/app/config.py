@@ -48,6 +48,10 @@ class Settings:
     def sim_dir(self) -> Path:
         return self.data_dir / "sim"
 
+    @property
+    def wer_path(self) -> Path:
+        return self.data_dir / "wer.json"
+
 
 def get_settings() -> Settings:
     if os.environ.get("APP_SKIP_ENV_FILE") != "1":

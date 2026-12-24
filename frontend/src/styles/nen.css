@@ -183,3 +183,6 @@ button[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
 .toasts[data-in-flow] { position: static; transform: none; width: auto; max-width: none; flex: none; }
 .toasts[data-in-flow]:not(:empty) { padding: 8px 16px; border-bottom: 1px solid var(--line); }
 .toasts[data-in-flow] .toast { min-height: 40px; }
+
+.read-card h2 { font-size: 28px; line-height: 1.4; margin: 8px 0 16px; }
+.read-list li { margin: 0 0 14px; }

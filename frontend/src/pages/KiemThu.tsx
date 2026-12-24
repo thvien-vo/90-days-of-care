@@ -4,6 +4,7 @@ import { PageHead } from "../components/PageHead";
 import { Empty, Failed, Skeleton } from "../components/States";
 import { Tabs } from "../components/Tabs";
 import { Verdict } from "../components/Verdict";
+import { DoNghe } from "./DoNghe";
 import { request, type Level } from "../lib/api";
 import { capital, dateTime, LEVELS, LEVEL_TEXT } from "../lib/format";
 
@@ -58,7 +59,21 @@ const GROUPS: Record<string, string> = {
 const number = (v: number, digits: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const percent = (v: number) => `${number(v * 100, 1)}%`;
 
+const TABS = [...SETS.map((s) => ({ to: `/kiem-thu/${s.id}`, text: s.label })), { to: "/kiem-thu/do-nghe", text: "Đo nghe" }];
+
 export function KiemThu({ set }: { set?: string }) {
+  if (set !== "do-nghe") return <KetQua set={set} />;
+  return (
+    <div className="sheet">
+      <PageHead title="Kiểm thử">
+        <Tabs label="Bộ đề" current="/kiem-thu/do-nghe" items={TABS} />
+      </PageHead>
+      <DoNghe />
+    </div>
+  );
+}
+
+function KetQua({ set }: { set?: string }) {
   const [data, setData] = useState<Results | null>(null);
   const [error, setError] = useState("");
   const [model, setModel] = useState("");
@@ -73,7 +88,7 @@ export function KiemThu({ set }: { set?: string }) {
   return (
     <div className="sheet">
       <PageHead title="Kiểm thử">
-        <Tabs label="Bộ đề" current={`/kiem-thu/${chosen}`} items={SETS.map((s) => ({ to: `/kiem-thu/${s.id}`, text: s.label }))} />
+        <Tabs label="Bộ đề" current={`/kiem-thu/${chosen}`} items={TABS} />
       </PageHead>
       {error && <Failed message={error} onRetry={load} />}
       {!data && !error && <Skeleton kind="row" rows={5} />}

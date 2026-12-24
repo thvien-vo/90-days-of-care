@@ -29,7 +29,7 @@ class PiperTTS:
 
     def speak(self, text: str) -> Speech:
         try:
-            response = self._client.post("/", json={"text": text, "length_scale": SLOWER})
+            response = self._client.post("/synthesize", json={"text": text, "length_scale": SLOWER})
             response.raise_for_status()
         except httpx.HTTPError as e:
             raise AdapterError(f"Bộ đọc trên máy chưa chạy ({type(e).__name__}). {SETUP}") from None

@@ -1,9 +1,7 @@
 """API cho trang GoiDien: mở cuộc gọi, gửi lượt nói, gửi ghi âm, kết thúc."""
 
-import io
 import json
 import sqlite3
-import wave
 from datetime import datetime
 from typing import Literal
 
@@ -14,11 +12,11 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.adapters.base import AdapterError
 from app.agent import service
+from app.api.audio import read_wav
 from app.api.deps import Config, Conn, Now, Services
 from app.db import transaction
 
 router = APIRouter(prefix="/api")
-MAX_AUDIO_BYTES = 10 * 1024 * 1024
 MAX_TEXT = 8000  # Khoảng 10 phút nói liền. Trình duyệt cắt ở cùng mức này để không kẹt cuộc gọi.
 
 
@@ -165,19 +163,6 @@ def end_call(call_id: int, conn: Conn, now: Now):
     return call_view(conn, call_id, now)
 
 
-async def _read_wav(request: Request) -> tuple[bytes, int]:
-    data = bytearray()
-    async for chunk in request.stream():
-        data += chunk
-        if len(data) > MAX_AUDIO_BYTES:
-            raise HTTPException(413, "Đoạn ghi âm quá dài")
-    try:
-        with wave.open(io.BytesIO(bytes(data))) as w:
-            return bytes(data), int(w.getnframes() * 1000 / w.getframerate())
-    except (wave.Error, EOFError, ZeroDivisionError):
-        raise HTTPException(415, "Chỉ nhận âm thanh WAV") from None
-
-
 @router.post("/calls/{call_id}/transcribe")
 async def transcribe(call_id: int, request: Request, conn: Conn, services: Services):
     """Đổi tiếng nói thành chữ khi bộ nghe chạy ở máy chủ. Tiếng chỉ nằm trong bộ nhớ, không ghi xuống đĩa."""
@@ -186,7 +171,7 @@ async def transcribe(call_id: int, request: Request, conn: Conn, services: Servi
         raise HTTPException(404, "Không có cuộc gọi này")
     if call["ended_at"]:
         raise HTTPException(400, "Cuộc gọi đã kết thúc")
-    data, _ = await _read_wav(request)
+    data, _ = await read_wav(request)
     try:
         return {"text": (await run_in_threadpool(services.stt.transcribe, data, "audio/wav")).text}
     except AdapterError as e:
@@ -222,7 +207,7 @@ async def upload_audio(call_id: int, turn_no: int, clip_start_ms: int, request: 
     if clip_start_ms < 0:
         raise HTTPException(422, "clip_start_ms không hợp lệ")
 
-    data, duration_ms = await _read_wav(request)
+    data, duration_ms = await read_wav(request)
 
     config.audio_dir.mkdir(parents=True, exist_ok=True)
     name = f"{call_id}-{turn_no}.wav"
