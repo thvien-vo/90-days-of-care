@@ -64,6 +64,7 @@ def add_keywords(turn: TurnExtraction, slot: str, utterance: str) -> TurnExtract
     red = {f.code: f for f in [*by_rule.red_flags, *turn.red_flags]}
     symptoms = {s.name: s for s in by_rule.symptoms}
     denied = {f.key for f in lexicon.scan(utterance) if f.status != Status.CO}
+    unknown = False
     for s in turn.symptoms:
         keys = [(f.group, f.key) for f in lexicon.scan(s.name.replace("_", " "))]
         if any(key in denied for _, key in keys):
@@ -71,14 +72,19 @@ def add_keywords(turn: TurnExtraction, slot: str, utterance: str) -> TurnExtract
         flags = [key for group, key in keys if group == "do"]
         for code in flags:  # Mô hình nghe ra dấu hiệu khẩn nhưng xếp vào triệu chứng thường.
             red.setdefault(RedFlag(code), RedFlagItem(code=RedFlag(code), quote=s.quote))
-        if not flags:
-            name = canonical_symptom(s.name.replace("_", " "))
+        name = canonical_symptom(s.name.replace("_", " "))
+        if flags:
+            continue
+        if name in lexicon.RULES["trieu_chung"]:
             symptoms.setdefault(name, s.model_copy(update={"name": name}))
+        else:  # Ngoài danh mục: có thể là mô hình tự nghĩ ra như "dột", cũng có thể là triệu chứng lạ có thật.
+            unknown = True
     changes: dict = {"red_flags": list(red.values()), "symptoms": list(symptoms.values())}
     for name in ("missed_dose", "missed_days", "reason", "onset", "after_medication", "mood"):
         if (item := getattr(by_rule, name)) is not None:
             changes[name] = item
-    changes["confidence"] = max(turn.confidence, by_rule.confidence)
+    # Có tên lạ thì chỉ tin khi từ khóa cũng hiểu câu này, để triệu chứng lạ có thật vẫn lên Vàng.
+    changes["confidence"] = by_rule.confidence if unknown else max(turn.confidence, by_rule.confidence)
     if turn.mood and turn.mood.value == Mood.TUYET_VONG:
         changes["mood"] = turn.mood
     return turn.model_copy(update=changes)

@@ -30,3 +30,15 @@ def test_mo_hinh_xep_dau_hieu_khan_vao_trieu_chung_thi_van_la_do():
 def test_mo_hinh_ghi_nham_dieu_vua_phu_nhan_thi_bo():
     text = "Bà không chóng mặt đâu."
     assert merge(text, symptoms=[item("chóng mặt", text)]) == (set(), set())
+
+
+def test_mo_hinh_nghi_ra_trieu_chung_khong_co_trong_danh_muc_thi_bo():
+    text = "Hôm qua mưa to, nhà dột một góc."
+    assert merge(text, symptoms=[item("dột", text)]) == (set(), set())
+    assert merge("Người cứ nôn nao.", symptoms=[item("buon_non", "Người cứ nôn nao.")])[0] <= {"buồn nôn"}
+
+
+def test_trieu_chung_la_co_that_thi_khong_duoc_cho_la_chac_chan():
+    text = "Môi bà cứ châm chích."
+    turn = TurnExtraction.model_validate({"confidence": 0.95, "symptoms": [item("châm chích môi", text)]})
+    assert add_keywords(turn, "health", text).confidence < 0.6
