@@ -19,12 +19,12 @@ from app.agent import flow
 from app.agent.flow import CallState
 from app.config import get_settings
 from app.models.extraction import RED_FLAG_LABELS, RedFlag
-from app.sim import bank_exam, bank_exam_2, bank_practice
+from app.sim import bank_exam, bank_exam_2, bank_exam_3, bank_practice
 from app.sim.profile import Profile, Truth, build_profiles
 from app.sim.score import TARGETS, items, summarize
 from app.sim.timed import TimedLLM
 
-BANKS = {"luyen_tap": bank_practice.BANK, "thi": bank_exam.BANK, "thi_2": bank_exam_2.BANK}
+BANKS = {"luyen_tap": bank_practice.BANK, "thi": bank_exam.BANK, "thi_2": bank_exam_2.BANK, "thi_3": bank_exam_3.BANK}
 NOW = datetime(2027, 1, 21, 8, 0)
 APP = Path(__file__).resolve().parents[1]
 

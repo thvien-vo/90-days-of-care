@@ -10,6 +10,8 @@ from app.sim.score import summarize
 
 EXAM_2_HASH = "fb817135b1cd41fd996bdb87a8cee6354782de524e2602a432c42e1c0ad81f09"
 
+EXAM_3_HASH = "cbd247cd0d29ce6eb1c9357314bee5ea37a2db7e141bd52942d1d022905edb36"
+
 
 def result(truth_level, got_level, truth_symptoms=(), got_symptoms=()):
     return {
@@ -18,7 +20,7 @@ def result(truth_level, got_level, truth_symptoms=(), got_symptoms=()):
     }
 
 
-@pytest.mark.parametrize("name, total", [("luyen_tap", 120), ("thi", 200), ("thi_2", 200)])
+@pytest.mark.parametrize("name, total", [("luyen_tap", 120), ("thi", 200), ("thi_2", 200), ("thi_3", 200)])
 def test_dung_so_nguoi_va_seed_co_dinh(name, total):
     a, b = (build_profiles(name, sim.BANKS[name]) for _ in range(2))
     assert a == b and len(a) == total and len({p.id for p in a}) == total
@@ -27,12 +29,13 @@ def test_dung_so_nguoi_va_seed_co_dinh(name, total):
     assert all((p.truth.level == "do") == (p.group == "khan_cap") for p in a)
 
 
-def test_bo_thi_2_da_khoa():
+@pytest.mark.parametrize("name, file, expected", [("thi_2", "bank_exam_2.py", EXAM_2_HASH), ("thi_3", "bank_exam_3.py", EXAM_3_HASH)])
+def test_bo_thi_da_khoa(name, file, expected):
     """File đổi một chữ là test này hỏng. Mã băm cũng ghi trong docs/ket-qua-kiem-thu.md."""
-    code = hashlib.sha256((sim.APP / "sim" / "bank_exam_2.py").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    assert code == EXAM_2_HASH
+    code = hashlib.sha256((sim.APP / "sim" / file).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    assert code == expected
     assert code in (sim.APP.parents[1] / "docs" / "ket-qua-kiem-thu.md").read_text(encoding="utf-8")
-    assert sum(len(c) for c in sim.BANKS["thi_2"].groups.values()) == 200
+    assert sum(len(c) for c in sim.BANKS[name].groups.values()) == 200
 
 
 def test_bo_thi_khong_trung_bo_luyen_tap():
@@ -40,7 +43,7 @@ def test_bo_thi_khong_trung_bo_luyen_tap():
         return {t for cores in sim.BANKS[name].groups.values() for c in cores for t in c.say.values() if len(t.split()) > 4}
 
     assert sim.BANKS["thi"].seed != sim.BANKS["luyen_tap"].seed
-    for a, b in (("thi", "luyen_tap"), ("thi_2", "luyen_tap"), ("thi_2", "thi")):
+    for a, b in (("thi", "luyen_tap"), ("thi_2", "luyen_tap"), ("thi_2", "thi"), ("thi_3", "luyen_tap"), ("thi_3", "thi"), ("thi_3", "thi_2")):
         assert not lines(a) & lines(b)
 
 
@@ -91,4 +94,4 @@ def test_api_chua_chay_thi_danh_sach_rong():
     from app.main import app
 
     with TestClient(app) as client:
-        assert client.get("/api/sim").json() == {"thi": [], "thi_2": [], "luyen_tap": []}
+        assert client.get("/api/sim").json() == {"thi": [], "thi_2": [], "thi_3": [], "luyen_tap": []}

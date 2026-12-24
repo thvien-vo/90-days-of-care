@@ -2,7 +2,17 @@
 
 Chạy ngày 24/12/2026, chỉ dùng chữ, chưa có âm thanh. Mọi người bệnh đều là giả lập, hồ sơ do đội tự viết, chưa có bác sĩ xem.
 
-## Bộ thi mới `thi_2`, mỗi cấu hình chạy đúng một lần
+## Bộ thi `thi_3`: đã khóa, chưa chạy
+
+Viết trước khi thêm câu hỏi lại dấu hiệu khẩn. 200 người, 4 nhóm, mỗi nhóm 50, câu nói không trùng các bộ trước. Hồ sơ có sẵn câu trả lời khi AI hỏi lại, gồm cả người ậm ờ, im lặng, cúp máy và người bệnh nặng mà chối.
+
+File `backend/app/sim/bank_exam_3.py`, SHA-256 tính trên xuống dòng kiểu LF:
+
+```
+cbd247cd0d29ce6eb1c9357314bee5ea37a2db7e141bd52942d1d022905edb36
+```
+
+## Bộ thi `thi_2`, mỗi cấu hình chạy đúng một lần
 
 | Chỉ số | Mục tiêu | Chỉ từ khóa | Từ khóa và gemma3:4b |
 |---|---|---|---|

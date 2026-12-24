@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from app.models.extraction import Level
 
+HANG_UP = "(cúp máy)"  # Câu trả lời đặc biệt trong hồ sơ: người bệnh tắt máy thay vì trả lời.
 
 class Truth(BaseModel):
     level: Level
