@@ -86,6 +86,7 @@ def test_ban_gia_lap_khong_co_tieng(client):
 @pytest.mark.parametrize("text, made_up", [
     ("Hãy subscribe cho kênh Ghiền Mì Gõ để không bỏ lỡ những video hấp dẫn", True), ("Cảm ơn các bạn đã theo dõi video", True),
     ("Bà đau ngực quá cháu ơi", False), ("Bà vẫn theo dõi huyết áp mỗi sáng", False),
+    ("Bà xem video xong thì đau ngực", False),
 ])
 def test_loc_cau_whisper_hay_bia(text, made_up):
     assert bool(_MADE_UP.search(text)) is made_up

@@ -18,8 +18,9 @@ from app.config import Settings
 SETUP = "Xem mục Nghe và nói ngay trên máy trong README"
 RATE = 16000
 SLOWER = 1.15  # Người lớn tuổi nghe chậm hơn một chút.
-# Whisper học từ phụ đề video nên khi chỉ có tiếng ồn hay bịa ra các câu này. Coi như không nghe được gì.
-_MADE_UP = re.compile(r"subscribe|đăng ký (kênh|cho kênh)|ghiền mì gõ|(theo dõi|xem) (video|kênh)|hẹn gặp lại các bạn|phụ đề", re.IGNORECASE)
+# Whisper học từ phụ đề video nên khi chỉ có tiếng ồn hay bịa ra các câu này. Chỉ bỏ đúng câu đó, và chỉ lọc
+# cụm chắc chắn không phải lời người bệnh: "bà xem video xong thì đau ngực" là câu thật, phải giữ.
+_MADE_UP = re.compile(r"subscribe|đăng ký (kênh|cho kênh)|ghiền mì gõ|cảm ơn các bạn đã (theo dõi|xem)|hẹn gặp lại các bạn|phụ đề", re.IGNORECASE)
 
 
 class PiperTTS:
@@ -67,8 +68,7 @@ class WhisperSTT:
                 parts = [s.text.strip() for s in segments]
         except Exception as e:  # Thư viện báo nhiều loại lỗi khác nhau: âm thanh hỏng, hết bộ nhớ card đồ họa.
             raise AdapterError(f"Bộ nghe trên máy lỗi: {type(e).__name__}") from None
-        text = " ".join(p for p in parts if p)
-        return Transcript(text="" if _MADE_UP.search(text) else text)
+        return Transcript(text=" ".join(p for p in parts if p and not _MADE_UP.search(p)))
 
 
 def _load(model_class, folder: Path, device: str):
