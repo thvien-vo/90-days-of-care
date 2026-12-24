@@ -66,8 +66,9 @@ for folder in ("assets", "hinh"):
         app.mount(f"/{folder}", StaticFiles(directory=DIST / folder), name=folder)
 
 
-@app.get("/", include_in_schema=False)
-def index():
+@app.get("/{path:path}", include_in_schema=False)
+def index(path: str):
+    """Mỗi trang có địa chỉ riêng, trình duyệt tự chọn trang. Vì vậy địa chỉ nào cũng trả về cùng một tệp."""
     if not (DIST / "index.html").exists():
         raise HTTPException(404, "Chưa build giao diện. Chạy: npm run build trong thư mục frontend")
     return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})
