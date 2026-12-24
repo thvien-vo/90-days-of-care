@@ -51,6 +51,7 @@ def test_khong_nghe_duoc_thi_null():
 
 @pytest.mark.parametrize("text, missed", [
     ("Bà uống đều mà", False), ("Rồi cháu", False), ("Bà không quên bữa nào", False), ("Chưa", True),
+    ("Tui hổng có quên", False), ("Bà chưa bao giờ bỏ thuốc", False),
     ("Hai hôm nay bà quên", True), ("Bà ngưng uống rồi", True), ("Thuốc hết rồi cháu", True), ("bà có bỏ hai bữa", True),
 ])
 def test_co_uong_thuoc_khong(text, missed):

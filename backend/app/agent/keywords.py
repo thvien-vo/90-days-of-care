@@ -12,10 +12,11 @@ _TAKEN = re.compile(
     r"(không|chưa) (quên|bỏ|sót)|không bữa nào (quên|bỏ)|đều (lắm|mà|đặn)|uống( [^ ,]+){0,3} (đều|đầy đủ|đủ cả)"
 )
 _MISSED = re.compile(
-    r"(?<!không )(?<!chưa )\b(quên|bỏ (thuốc|uống|mất|\S+ (ngày|hôm|bữa|cữ|liều))|sót)|(ngưng|ngừng|dừng|nghỉ)( [^ ,]+){0,2} (thuốc|uống|rồi|luôn)|"
+    r"\b(quên|bỏ (thuốc|uống|mất|\S+ (ngày|hôm|bữa|cữ|liều))|sót)|(ngưng|ngừng|dừng|nghỉ)( [^ ,]+){0,2} (thuốc|uống|rồi|luôn)|"
     r"(chưa|không|chẳng|không có|không dám) uống|hết thuốc|thuốc( [^ ,]+){0,3} hết|thôi uống|"
     r"bữa (uống )?bữa (không|quên)|bữa đực bữa cái|không (còn|có) thuốc"
 )
+_NEVER_MISSED = re.compile(r"(không|chưa|chẳng|chả|đâu)( có| hề| bao giờ| khi nào| dám)* (quên|bỏ|sót)")
 _REASONS = [
     ("het_thuoc", r"hết thuốc|thuốc( [^ ,]+){0,3} hết|hết (từ|hồi|hôm)|không (còn|có) thuốc|chưa (đi )?lấy thuốc|uống hết rồi"),
     ("kho_chiu", r"uống( [^ ,]+){0,4} (là|bị|thấy|nó)( [^ ,]+){0,3} (khó chịu|mệt|bị|chóng mặt|ói|nôn|đau|ngứa|ho|xót)|khó chịu|"
@@ -76,10 +77,10 @@ def _set(out: dict, field: str, value, quote: str) -> None:
 
 
 def _medication(out: dict, slot: str, t: str, sentence: str) -> None:
-    missed = _MISSED.search(t)
+    missed = _MISSED.search(_NEVER_MISSED.sub(" ", t))
     if missed:
         out["missed_dose"] = {"value": True, "quote": sentence}
-    elif _TAKEN.search(t):
+    elif _TAKEN.search(t) or _NEVER_MISSED.search(t):
         _set(out, "missed_dose", False, sentence)
 
     if missed or slot in ("missed_days", "reason"):
