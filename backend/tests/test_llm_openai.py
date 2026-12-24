@@ -56,3 +56,23 @@ def test_thieu_cau_hinh_thi_bao_ro(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "openai")
     with pytest.raises(AdapterError, match="OPENAI_BASE_URL"):
         build_adapters(get_settings())
+
+
+def test_mo_hinh_nho_thi_ep_theo_schema_va_chan_do_dai(make, monkeypatch):
+    monkeypatch.setenv("OPENAI_JSON_MODE", "json_schema")
+    seen = {}
+
+    def handler(request):
+        seen.update(json.loads(request.content))
+        return reply('{"confidence": 0.9}')
+
+    make(handler).extract(ExtractRequest(slot="health", question="", utterance="Bà khỏe"))
+    assert seen["response_format"]["type"] == "json_schema"
+    assert "red_flags" in seen["response_format"]["json_schema"]["schema"]["properties"]
+    assert seen["max_tokens"] > 0
+
+
+def test_kieu_json_la_thi_bao_loi(make, monkeypatch):
+    monkeypatch.setenv("OPENAI_JSON_MODE", "xml")
+    with pytest.raises(AdapterError):
+        make(lambda r: reply("{}"))

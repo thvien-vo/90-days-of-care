@@ -9,7 +9,7 @@ from pydantic import BaseModel, ValidationError
 from app.adapters.base import LLM, AdapterError, ExtractRequest, MemoryRequest
 from app.agent import nlu, speech
 from app.agent.keywords import extract_by_keywords
-from app.agent.understand import FIELD_SLOT, NeedHuman, add_red_flags, extract_turn, merge_turn
+from app.agent.understand import FIELD_SLOT, NeedHuman, add_keywords, add_red_flags, extract_turn, merge_turn
 from app.models.extraction import CallExtraction, Level, Mood, RedFlag, TurnExtraction
 from app.schedule.plan import parse_callback_time
 from app.triage import lexicon
@@ -87,6 +87,7 @@ def step(state: CallState, text: str, llm: LLM, now: datetime) -> str:
 
     try:
         turn = extract_turn(llm, ExtractRequest(slot=state.slot, question=state.last_line, utterance=text))
+        turn = add_keywords(turn, state.slot, text)
     except NeedHuman:
         _merge_keywords(state, text)  # Mô hình hỏng vẫn giữ điều từ khóa nghe ra, để điều dưỡng có thông tin.
         state.context.handoff = True

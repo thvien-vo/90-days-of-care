@@ -6,6 +6,7 @@
 import argparse
 import hashlib
 import json
+import re
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -21,6 +22,7 @@ from app.models.extraction import RED_FLAG_LABELS, RedFlag
 from app.sim import bank_exam, bank_exam_2, bank_practice
 from app.sim.profile import Profile, Truth, build_profiles
 from app.sim.score import TARGETS, items, summarize
+from app.sim.timed import TimedLLM
 
 BANKS = {"luyen_tap": bank_practice.BANK, "thi": bank_exam.BANK, "thi_2": bank_exam_2.BANK}
 NOW = datetime(2027, 1, 21, 8, 0)
@@ -61,6 +63,7 @@ def run(name: str, llm: LLM, out_dir: Path, workers: int = 4, fresh: bool = Fals
     out_dir.mkdir(parents=True, exist_ok=True)
     mark = fingerprint(name, llm.model)
     partial = out_dir / f"{name}-{mark}.jsonl"
+    llm = TimedLLM(llm)
     if fresh:
         partial.unlink(missing_ok=True)
     done = _read_done(partial)
@@ -91,9 +94,11 @@ def run(name: str, llm: LLM, out_dir: Path, workers: int = 4, fresh: bool = Fals
     summary = {
         "set": name, "model": llm.model, "is_mock": llm.name == "mock", "ran_at": datetime.now().isoformat(timespec="seconds"),
         "fingerprint": mark, "distinct_cores": sum(len(c) for c in BANKS[name].groups.values()), "targets": TARGETS,
-        "scores": summarize(results), "wrong": wrong,
+        "scores": summarize(results), "seconds": llm.report(), "wrong": wrong,
     }
-    (out_dir / f"{name}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+    # Mỗi cấu hình một file, để kết quả từ khóa và kết quả mô hình đứng cạnh nhau.
+    file = name if summary["is_mock"] else f"{name}--{re.sub(r'[^a-zA-Z0-9.]+', '-', llm.model)}"
+    (out_dir / f"{file}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
     return summary
 
 
@@ -129,6 +134,8 @@ def main() -> None:
     print(f"F1: {scores['f1']:.3f} (mục tiêu từ 0,85)")
     print(f"Báo Đỏ nhầm: {scores['false_red']}")
     print("WER: Chưa đo")
+    for kind, t in (s["seconds"] or {}).items():
+        print(f"{kind}: {t['calls']} lần gọi, trung vị {t['median']} giây, 95% dưới {t['p95']} giây")
     print(f"Ca cần đọc lại: {len(s['wrong'])}")
 
 

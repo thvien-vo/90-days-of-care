@@ -5,9 +5,11 @@ import re
 from pydantic import ValidationError
 
 from app.adapters.base import LLM, AdapterError, ExtractRequest
-from app.models.extraction import CallExtraction, CallRedFlag, CallSymptom, Mood, TurnExtraction
+from app.agent.keywords import extract_by_keywords
+from app.models.extraction import CallExtraction, CallRedFlag, CallSymptom, Mood, RedFlag, RedFlagItem, TurnExtraction
+from app.triage import lexicon
 from app.triage.lexicon import canonical_symptom
-from app.triage.text import normalize
+from app.triage.text import Status, normalize
 
 MAX_ATTEMPTS = 2
 FIELD_SLOT = {
@@ -46,7 +48,7 @@ def drop_unsupported(x: TurnExtraction, utterance: str) -> TurnExtraction:
             changes[name] = item.model_copy(update={"quote": utterance})
             continue
         changes[name] = None
-        dropped = True
+        dropped = dropped or name != "mood"  # Mô hình hay điền thừa tâm trạng, bỏ đi là đủ, không coi là không chắc.
     symptoms = [s for s in x.symptoms if supported(s.quote)]
     dropped = dropped or len(symptoms) < len(x.symptoms)
     changes["symptoms"] = symptoms
@@ -54,6 +56,31 @@ def drop_unsupported(x: TurnExtraction, utterance: str) -> TurnExtraction:
     if dropped:
         changes["confidence"] = min(x.confidence, 0.5)
     return x.model_copy(update=changes)
+
+
+def add_keywords(turn: TurnExtraction, slot: str, utterance: str) -> TurnExtraction:
+    """Từ khóa chạy song song với mô hình. Dấu hiệu và triệu chứng lấy của cả hai, mục khác ưu tiên từ khóa vì có câu gốc rõ."""
+    by_rule = TurnExtraction.model_validate(extract_by_keywords(slot, utterance))
+    red = {f.code: f for f in [*by_rule.red_flags, *turn.red_flags]}
+    symptoms = {s.name: s for s in by_rule.symptoms}
+    denied = {f.key for f in lexicon.scan(utterance) if f.status != Status.CO}
+    for s in turn.symptoms:
+        keys = [(f.group, f.key) for f in lexicon.scan(s.name.replace("_", " "))]
+        if any(key in denied for _, key in keys):
+            continue  # Mô hình ghi nhầm điều người bệnh vừa phủ nhận.
+        flags = [key for group, key in keys if group == "do"]
+        for code in flags:  # Mô hình nghe ra dấu hiệu khẩn nhưng xếp vào triệu chứng thường.
+            red.setdefault(RedFlag(code), RedFlagItem(code=RedFlag(code), quote=s.quote))
+        if not flags:
+            symptoms.setdefault(canonical_symptom(s.name), s)
+    changes: dict = {"red_flags": list(red.values()), "symptoms": list(symptoms.values())}
+    for name in ("missed_dose", "missed_days", "reason", "onset", "after_medication", "mood"):
+        if (item := getattr(by_rule, name)) is not None:
+            changes[name] = item
+    changes["confidence"] = max(turn.confidence, by_rule.confidence)
+    if turn.mood and turn.mood.value == Mood.TUYET_VONG:
+        changes["mood"] = turn.mood
+    return turn.model_copy(update=changes)
 
 
 def _plain(text: str) -> str:

@@ -29,6 +29,7 @@ class Settings:
     openai_api_key: str
     openai_model: str
     openai_timeout: float
+    openai_json_mode: str
     data_dir: Path
 
     @property
@@ -60,5 +61,6 @@ def get_settings() -> Settings:
         openai_api_key=env("OPENAI_API_KEY"),
         openai_model=env("OPENAI_MODEL"),
         openai_timeout=float(env("OPENAI_TIMEOUT_SECONDS", "20")),
+        openai_json_mode=env("OPENAI_JSON_MODE", "json_object"),
         data_dir=Path(env("DATA_DIR", str(REPO_ROOT / "backend" / "data"))),
     )

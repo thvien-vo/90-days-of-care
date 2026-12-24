@@ -7,6 +7,15 @@ import httpx
 from app.adapters.base import AdapterError, ExtractRequest, LineRequest, MemoryRequest
 from app.config import Settings
 from app.models.extraction import TurnExtraction
+from app.models.extraction import TurnExtraction
+
+MAX_TOKENS = 500  # Một câu trả lời đúng schema ngắn hơn nhiều. Chặn mô hình viết mãi không dừng.
+JSON_MODES = ("json_object", "json_schema")
+MEMORY_SCHEMA = {
+    "type": "object",
+    "properties": {"text": {"type": "string"}, "sentiment": {"type": "string", "enum": ["vui", "trung_tinh", "buon"]}},
+    "required": ["text", "sentiment"],
+}
 
 EXTRACT_PROMPT = """Bạn bóc thông tin từ một câu nói của người bệnh cao tuổi trong cuộc gọi hỏi thăm bằng tiếng Việt.
 Chỉ trả về một đối tượng JSON đúng schema bên dưới, không thêm chữ nào khác.
@@ -43,7 +52,10 @@ class OpenAICompatLLM:
     def __init__(self, settings: Settings, transport: httpx.BaseTransport | None = None):
         if not (settings.openai_base_url and settings.openai_api_key and settings.openai_model):
             raise AdapterError("LLM_PROVIDER=openai cần OPENAI_BASE_URL, OPENAI_API_KEY và OPENAI_MODEL trong .env")
+        if settings.openai_json_mode not in JSON_MODES:
+            raise AdapterError(f"OPENAI_JSON_MODE phải là một trong: {', '.join(JSON_MODES)}")
         self.model = settings.openai_model
+        self._json_mode = settings.openai_json_mode
         self._client = httpx.Client(
             base_url=settings.openai_base_url.rstrip("/") + "/",
             headers={"Authorization": f"Bearer {settings.openai_api_key}"},
@@ -52,9 +64,9 @@ class OpenAICompatLLM:
         )
 
     def extract(self, request: ExtractRequest) -> str:
-        schema = json.dumps(TurnExtraction.model_json_schema(), ensure_ascii=False)
+        schema = TurnExtraction.model_json_schema()
         user = json.dumps({"cau_AI_vua_hoi": request.question, "nguoi_benh_noi": request.utterance}, ensure_ascii=False)
-        return self._chat(EXTRACT_PROMPT + schema, user, as_json=True)
+        return self._chat(EXTRACT_PROMPT + json.dumps(schema, ensure_ascii=False), user, schema)
 
     def write_line(self, request: LineRequest) -> str:
         user = json.dumps({"nguoi_benh_vua_noi": request.last_utterance, "cau_mau": request.draft}, ensure_ascii=False)
@@ -62,15 +74,18 @@ class OpenAICompatLLM:
 
     def summarize_memory(self, request: MemoryRequest) -> str:
         user = json.dumps({"cau_AI_vua_hoi": request.question, "nguoi_benh_noi": request.utterance}, ensure_ascii=False)
-        return self._chat(MEMORY_PROMPT, user, as_json=True)
+        return self._chat(MEMORY_PROMPT, user, MEMORY_SCHEMA)
 
-    def _chat(self, system: str, user: str, as_json: bool = False) -> str:
+    def _chat(self, system: str, user: str, schema: dict | None = None) -> str:
         body: dict = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "temperature": 0,
+            "max_tokens": MAX_TOKENS,
         }
-        if as_json:
+        if schema and self._json_mode == "json_schema":
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "ket_qua", "schema": schema}}
+        elif schema:
             body["response_format"] = {"type": "json_object"}
         try:
             response = self._client.post("chat/completions", json=body)
