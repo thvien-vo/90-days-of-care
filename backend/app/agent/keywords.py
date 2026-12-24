@@ -18,6 +18,7 @@ _MISSED = re.compile(
     r"bữa (uống )?bữa (không|quên)|bữa đực bữa cái|không (còn|có) thuốc"
 )
 _FORGOT_TO_SAY = re.compile(r"quên (nói|kể|dặn|khai|hỏi)")
+_ALL_TAKEN = re.compile(r"\b(đủ|đều)( cả)? hết\b")  # "Uống đủ hết" nghĩa là uống đủ cả, không phải hết thuốc.
 _NEVER_MISSED = re.compile(r"(quên|bỏ|sót)( [^ ,]+){0,2} (mô|đâu|nào)( mô| đâu)?(?=$|,)|(không|chưa|chẳng|chả|đâu)( có| hề| bao giờ| khi nào| dám)* (quên|bỏ|sót)")
 _REASONS = [
     ("het_thuoc", r"hết thuốc|(thuốc|vỉ)( [^ ,]+){0,6} (hết|cạn|sạch)|hết trọi|hết (từ|hồi|hôm)|không (còn|có) thuốc|chưa (đi )?lấy thuốc|uống hết rồi"),
@@ -62,6 +63,7 @@ def extract_by_keywords(slot: str, utterance: str) -> dict:
     question_about_meds = asks_medication_change(utterance)
     for sentence in split_sentences(utterance):
         t = _FORGOT_TO_SAY.sub(" ", normalize(sentence.rstrip(".!? ")))
+        t = _ALL_TAKEN.sub(r"\1", t)
         if not question_about_meds:
             _medication(out, slot, t, sentence)
         _details(out, slot, t, sentence)
