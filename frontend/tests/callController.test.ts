@@ -7,7 +7,7 @@ import { downsample, encodeWav } from "../src/lib/wav";
 function makeCall(over: Partial<Call> = {}): Call {
   return {
     id: 7, patient_id: 1, patient_name: "bà Hoa", finished: false, outcome: null, recording_allowed: null, elapsed_ms: 0,
-    turn_no: 1, emergency: false,
+    turn_no: 1, emergency: false, unwell: false,
     turns: [{ turn_no: 1, speaker: "ai", text: "Dạ cháu chào bà.", start_ms: 0, end_ms: 0, has_audio: false }],
     ...over,
   };

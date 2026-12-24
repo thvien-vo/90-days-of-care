@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Icon } from "./components/Icon";
 import { ResetDemo } from "./components/ResetDemo";
 import { request, type Info } from "./lib/api";
 import { useRoute } from "./lib/useRoute";
@@ -18,6 +19,7 @@ export function App() {
   const { page, params } = useRoute();
   const [info, setInfo] = useState<Info | null>(null);
   const [error, setError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     request<Info>("/info").then(setInfo, (e: Error) => setError(e.message));
@@ -29,14 +31,21 @@ export function App() {
         <a className="brand" href="#/goi-dien">
           90 Days of Care
         </a>
-        <nav aria-label="Trang">
-          {PAGES.map((p) => (
-            <a key={p.id} href={`#/${p.id}`} aria-current={page === p.id ? "page" : undefined}>
-              {p.label}
-            </a>
-          ))}
+        <nav id="trang" aria-label="Trang" data-open={menuOpen} onClick={() => setMenuOpen(false)}>
+          <ul>
+            {PAGES.map((p) => (
+              <li key={p.id}>
+                <a href={`#/${p.id}`} aria-current={page === p.id ? "page" : undefined}>
+                  {p.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </nav>
         <strong className="simulated">Dữ liệu giả lập</strong>
+        <button className="menu-button" aria-expanded={menuOpen} aria-controls="trang" aria-label="Chọn trang" onClick={() => setMenuOpen(!menuOpen)}>
+          <Icon name="menu" /> <span>Trang</span>
+        </button>
       </header>
       <main>
         {error && (
@@ -56,7 +65,7 @@ export function App() {
             Quy tắc y tế: <strong>{info.rules_status}</strong>
           </span>
           <span>
-            Nghe: {serviceName(info.stt.name)} · Nói: {serviceName(info.tts.name)} · Hiểu lời kể: {info.llm.name === "mock" ? "giả lập bằng từ khóa" : info.llm.model}
+            Nghe: {serviceName(info.stt.name)}. Nói: {serviceName(info.tts.name)}. Hiểu lời kể: {info.llm.name === "mock" ? "giả lập bằng từ khóa" : info.llm.model}
           </span>
         </footer>
       )}

@@ -1,0 +1,20 @@
+/* Vỉ thuốc 90 viên, 15 viên mỗi hàng như slide 6. */
+.blister { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 9px 7px; padding: 18px; border: 5px solid var(--navy); border-radius: 30px; box-shadow: var(--drop); background: #fff; }
+.pill { position: relative; display: grid; place-content: center; justify-items: center; aspect-ratio: 5 / 6; border: 3px solid var(--navy); border-radius: 50%; background: #fff; font-weight: 700; font-size: 17px; line-height: 1.05; font-style: normal; font-variant-numeric: tabular-nums; }
+.pill-cho_goi, .pill-dang_goi { background: var(--orange); box-shadow: 3px 3px 0 var(--navy); font-weight: 800; }
+.pill-long { background: var(--cyan); }
+.pill-hoan_thanh { background: var(--navy); color: #fff; }
+.pill-lo { background: #fff; border-color: var(--red); border-width: 4px; }
+.pill-lo .icon { color: var(--red); }
+.pill-hen_lai { background: var(--cream); border-style: dashed; }
+.pill-revisit { background: var(--red); color: var(--ink); font-weight: 800; box-shadow: 3px 3px 0 var(--navy); }
+.pill[aria-current], .legend .pill-today { outline: 5px solid var(--orange); outline-offset: 2px; z-index: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 20px; font-size: 16px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend .pill { width: 26px; box-shadow: none; }
+
+@media (max-width: 640px) {
+  .blister { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px 4px; padding: 10px; border-radius: 22px; }
+  .pill { font-size: 14px; border-width: 2px; }
+  .pill > .icon { width: 11px; height: 11px; }
+}

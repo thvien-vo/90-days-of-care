@@ -1,0 +1,104 @@
+/* Hệ chung: nền trắng, viền xanh đậm dày, bóng đặc lệch, mảng màu lớn.
+   Màu có nghĩa cố định: cam là mức Vàng và nhắc thuốc, xanh sáng là ổn và trò chuyện, đỏ là khẩn, kem là lời người bệnh. */
+:root {
+  --navy: #24326e;
+  --ink: #0f1a38;
+  --orange: #ff9a3d;
+  --cyan: #35cff5;
+  --red: #e8432e;
+  --cream: #fff1c2;
+  --edge: 4px solid var(--navy);
+  --drop: 7px 7px 0 var(--navy);
+  --drop-small: 4px 4px 0 var(--navy);
+  --head: 72px;
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: #fff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+#root { min-height: 100dvh; display: flex; flex-direction: column; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+h1, h2, h3 { color: var(--navy); line-height: 1.18; font-weight: 800; text-wrap: balance; }
+h1 { font-size: 44px; letter-spacing: -0.01em; }
+h2 { font-size: 28px; }
+h3 { font-size: 21px; }
+ul, ol { list-style: none; }
+a { color: var(--navy); font-weight: 700; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; padding: 8px 22px; cursor: pointer;
+  border: var(--edge); border-radius: 16px; background: #fff; color: var(--ink);
+  font-weight: 700; text-decoration: none; box-shadow: var(--drop-small);
+}
+button:active:not(:disabled), .button:active { transform: translate(4px, 4px); box-shadow: none; }
+button:disabled { cursor: not-allowed; box-shadow: none; border-style: dashed; }
+button.primary, .button.primary { background: var(--navy); color: #fff; box-shadow: none; }
+button.primary:disabled { background: #fff; color: var(--ink); }
+:focus-visible { outline: 4px solid var(--orange); outline-offset: 3px; }
+input, select, textarea { min-height: 52px; padding: 8px 14px; border: var(--edge); border-radius: 14px; background: #fff; }
+input::placeholder { color: var(--navy); opacity: 1; }
+.icon { flex: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.top { display: flex; align-items: center; gap: 26px; min-height: var(--head); padding: 8px 32px; border-bottom: var(--edge); }
+.brand { font-weight: 800; font-size: 24px; text-decoration: none; white-space: nowrap; }
+.top nav { flex: 1; }
+.top nav ul { display: flex; gap: 4px; }
+.top nav a { display: block; padding: 8px 14px; border-radius: 12px; text-decoration: none; white-space: nowrap; }
+.top nav a:hover { text-decoration: underline; }
+.top nav a[aria-current] { background: var(--navy); color: #fff; }
+.menu-button { display: none; }
+.simulated { background: var(--orange); border: 3px solid var(--navy); padding: 4px 14px; border-radius: 12px; white-space: nowrap; font-weight: 700; }
+main { flex: 1; width: 100%; max-width: 1400px; margin: 0 auto; padding: 32px 32px 56px; }
+main:has(> .stage) { max-width: none; padding: 0; display: grid; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 32px; flex-wrap: wrap; padding: 14px 32px; border-top: var(--edge); font-size: 16px; }
+.reset { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.notice { padding: 12px 16px; border: var(--edge); border-left-width: 14px; border-left-color: var(--orange); border-radius: 14px; background: #fff; }
+.notice-red { border-left-color: var(--red); }
+.notice-ok { border-left-color: var(--cyan); }
+.page-head { display: flex; justify-content: space-between; align-items: end; gap: 16px 32px; flex-wrap: wrap; margin-bottom: 28px; }
+.page-head p { margin-top: 6px; }
+.card { border: var(--edge); border-radius: 26px; background: #fff; box-shadow: var(--drop); overflow: hidden; }
+.row { display: flex; gap: 14px; align-items: end; flex-wrap: wrap; }
+.grow { flex: 1 1 180px; }
+
+.level { display: inline-flex; align-items: stretch; border: 3px solid var(--navy); border-radius: 12px; background: #fff; color: var(--ink); font-weight: 800; white-space: nowrap; overflow: hidden; line-height: 1.3; padding-right: 12px; gap: 9px; align-items: center; vertical-align: middle; }
+.level-mark { display: grid; place-items: center; width: 34px; align-self: stretch; min-height: 32px; border-right: 3px solid var(--navy); color: var(--ink); }
+.level-do .level-mark { background: var(--red); }
+.level-vang .level-mark { background: var(--orange); }
+.level-xanh .level-mark { background: var(--cyan); }
+
+.bubble { position: relative; padding: 12px 20px; border: var(--edge); border-radius: 26px; background: #fff; color: var(--ink); overflow-wrap: anywhere; }
+.bubble-nguoi_benh { background: var(--cream); }
+.tail { position: absolute; bottom: 12px; left: -30px; width: 32px; height: 28px; fill: #fff; stroke: var(--navy); stroke-width: 4.3; stroke-linejoin: round; }
+.bubble-nguoi_benh .tail { left: auto; right: -30px; transform: scaleX(-1); fill: var(--cream); }
+.bubble[data-live] { border-style: dashed; }
+.play { background: var(--cyan); min-height: 46px; padding: 4px 18px; }
+.play-big { min-height: 64px; font-size: 20px; padding: 8px 26px; }
+
+@media (max-width: 1180px) {
+  .top { position: relative; justify-content: space-between; gap: 12px; }
+  .menu-button { display: inline-flex; order: 3; min-height: 48px; padding: 4px 14px; box-shadow: none; }
+  .top nav { display: none; position: absolute; z-index: 20; top: 100%; right: 12px; background: #fff; border: var(--edge); border-radius: 18px; box-shadow: var(--drop); padding: 10px; }
+  .top nav[data-open="true"] { display: block; }
+  .top nav ul { flex-direction: column; }
+  .top nav a { padding: 12px 20px; font-size: 20px; }
+  .simulated { margin-left: auto; }
+}
+@media (max-width: 640px) {
+  :root { --head: 60px; font-size: 17px; }
+  h1 { font-size: 32px; }
+  h2 { font-size: 24px; }
+  main { padding: 22px 16px 40px; }
+  .top, footer { padding-left: 14px; padding-right: 14px; }
+  .brand { font-size: 18px; }
+  .simulated { font-size: 14px; padding: 3px 9px; }
+  .menu-button { padding: 4px 10px; }
+  .menu-button span { display: none; }
+}

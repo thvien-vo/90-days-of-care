@@ -35,6 +35,7 @@ export interface Call {
   elapsed_ms: number;
   turn_no: number;
   emergency: boolean;
+  unwell: boolean;
   turns: Turn[];
 }
 

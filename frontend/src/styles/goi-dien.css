@@ -1,0 +1,115 @@
+/* Sân khấu cuộc gọi: một mảng xanh sáng, điện thoại ở giữa, hai nhân vật hai bên. */
+.stage { position: relative; isolation: isolate; background: var(--cyan); min-height: calc(100dvh - var(--head)); display: grid; justify-content: center; overflow: hidden; }
+.stage::before { content: ""; position: absolute; inset: auto 0 0 0; height: 62%; z-index: -1; background: radial-gradient(circle, rgb(255 255 255 / 0.6) 32%, transparent 34%) 0 0 / 30px 30px; mask-image: linear-gradient(20deg, #000, transparent 58%); }
+.stage[data-emergency] { background: var(--red); }
+
+.phone { position: relative; background: #fff; border: 6px solid var(--navy); border-radius: 48px; box-shadow: 9px 9px 0 var(--navy); padding: 44px 26px 26px; display: flex; flex-direction: column; }
+.phone::before { content: ""; position: absolute; top: 17px; left: 50%; translate: -50%; width: 92px; height: 10px; border-radius: 9px; background: var(--navy); }
+
+.stage-incoming { grid-template-columns: minmax(0, 1fr) 410px minmax(0, 1fr); gap: 48px; padding: 28px 48px 34px; }
+.intro { align-self: center; display: grid; gap: 22px; max-width: 420px; justify-self: end; }
+.intro h1 { font-size: 56px; }
+.stage-incoming .phone { min-height: 610px; max-height: 800px; }
+.stage-incoming .person { align-self: end; justify-self: start; width: min(100%, 400px); margin-bottom: -40px; }
+.incoming { flex: 1; display: grid; align-content: center; justify-items: center; text-align: center; gap: 8px; font-size: 22px; }
+.incoming h2 { font-size: 31px; }
+.caller { width: 236px; margin-bottom: 10px; }
+.call-buttons { display: flex; justify-content: space-evenly; padding-bottom: 8px; }
+.round { flex-direction: column; gap: 8px; border: 0; background: none; box-shadow: none; padding: 0 8px; font-size: 24px; font-weight: 800; }
+.round span { display: grid; place-items: center; width: 104px; height: 104px; border: 5px solid var(--navy); border-radius: 50%; box-shadow: 5px 5px 0 var(--navy); }
+.round:active:not(:disabled) { transform: none; }
+.round:active:not(:disabled) span { transform: translate(5px, 5px); box-shadow: none; }
+.round-answer span { background: var(--cyan); }
+.round-decline span { background: var(--red); color: #fff; }
+.round:disabled span { background: #fff; color: var(--ink); border-style: dashed; box-shadow: none; }
+
+.picker { background: #fff; border: var(--edge); border-radius: 20px; }
+.picker summary { cursor: pointer; padding: 14px 18px; display: grid; gap: 2px; list-style: none; border-radius: 16px; }
+.picker summary::-webkit-details-marker { display: none; }
+.picker summary strong { text-decoration: underline; text-underline-offset: 4px; color: var(--navy); }
+.picker ul { max-height: 270px; overflow-y: auto; padding: 0 8px 8px; }
+.picker li a { display: block; padding: 8px 10px; border-radius: 10px; color: var(--ink); font-weight: 500; text-decoration: none; }
+.picker li a:hover { text-decoration: underline; }
+.picker li a[aria-current] { background: var(--navy); color: #fff; }
+.privacy { font-size: 16px; }
+.voice-help { display: grid; gap: 10px; justify-items: start; }
+.voice-help summary { cursor: pointer; font-weight: 700; text-decoration: underline; }
+.voice-help ol { list-style: decimal; padding-left: 22px; }
+
+.stage-call { grid-template-columns: minmax(0, 1fr) minmax(0, 640px) minmax(0, 1fr); gap: 34px; padding: 22px 34px 32px; height: calc(100dvh - var(--head)); min-height: 620px; }
+.phone-call { min-height: 0; max-height: 960px; padding: 40px 24px 22px; gap: 14px; font-size: 22px; }
+.call-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; }
+.call-head h1 { font-size: 23px; }
+.call-head p { font-size: 18px; font-weight: 700; }
+.call-head p[data-recording]::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 8px; border-radius: 50%; background: var(--red); border: 2px solid var(--navy); }
+.talk { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 6px 4px; scrollbar-color: var(--navy) #fff; }
+.talk li { display: flex; padding: 0 30px; }
+.talk li:first-child { margin-top: auto; }
+.talk li:has(.bubble-nguoi_benh) { justify-content: flex-end; }
+.talk .bubble { max-width: 90%; font-size: 23px; line-height: 1.4; }
+.type-box { display: flex; gap: 12px; }
+.type-box input { flex: 1; min-width: 0; min-height: 64px; font-size: 22px; }
+.type-box button, .call-tools button { min-height: 64px; font-size: 22px; }
+.call-tools { display: flex; gap: 14px; }
+.call-tools button { flex: 1; }
+.hang-up span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--red); color: #fff; }
+.emergency { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border: 6px solid var(--red); border-radius: 22px; color: var(--ink); font-weight: 800; font-size: 28px; line-height: 1.2; text-wrap: balance; }
+.phone-call .notice { font-size: 18px; line-height: 1.35; padding: 8px 14px; }
+.emergency .icon { color: var(--red); }
+
+.character { align-self: end; display: grid; justify-items: center; margin-bottom: -32px; }
+.character img { width: min(100%, 270px); transition: scale 0.2s; transform-origin: bottom; scale: 0.8; }
+.character[data-active] img { scale: 1; }
+.character-ai { padding-bottom: 60px; }
+.character-nguoi_benh { padding-bottom: 0; }
+.sign { order: -1; min-height: 62px; margin-bottom: 16px; font-size: 23px; font-weight: 800; text-align: center; line-height: 1.25; white-space: nowrap; }
+.sign:not(:empty) { padding: 12px 20px; background: var(--navy); color: #fff; border-radius: 18px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ringing { animation: ring 1.5s infinite; transform-origin: 50% 90%; }
+  .character[data-active][data-phase="dang_nghe"] .sign { animation: listen 1.3s infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .character img { transition: none; } }
+@keyframes ring { 0%, 45%, 100% { rotate: 0deg; } 8%, 24%, 40% { rotate: -5deg; } 16%, 32% { rotate: 5deg; } }
+@keyframes listen { 50% { scale: 1.06; } }
+
+@media (max-width: 1100px) {
+  .stage-incoming { grid-template-columns: minmax(0, 440px); padding: 22px 16px 32px; gap: 26px; }
+  .stage-incoming .phone { order: -1; min-height: min(610px, calc(100dvh - var(--head) - 50px)); }
+  .stage-incoming .person { display: none; }
+  .intro { justify-self: stretch; max-width: none; gap: 16px; }
+  .intro h1 { font-size: 34px; }
+
+  /* Màn hình hẹp: hai nhân vật đứng trên nóc điện thoại, bảng hiệu nằm giữa. */
+  .stage-call { grid-template-columns: 74px minmax(0, 480px) 74px; grid-template-rows: 84px minmax(0, 1fr); gap: 0; padding: 10px 14px 16px; }
+  .phone-call { grid-column: 1 / -1; grid-row: 2; padding: 34px 14px 16px; border-radius: 34px; }
+  .character { grid-row: 1; margin: 0; padding: 0; display: contents; }
+  .character img { grid-row: 1; align-self: end; width: 74px; scale: 1; margin-bottom: -5px; }
+  .character-ai img { grid-column: 1; }
+  .character-nguoi_benh img { grid-column: 3; }
+  .sign { grid-row: 1; grid-column: 2; order: 0; align-self: center; justify-self: center; min-height: 0; margin: 0; }
+  .sign:empty { display: none; }
+  .phone::before { top: 13px; }
+  .talk li { padding: 0 20px; }
+  .talk .bubble { max-width: 100%; font-size: 22px; padding: 10px 16px; }
+  .tail { left: -24px; width: 26px; }
+  .bubble-nguoi_benh .tail { right: -24px; }
+}
+@media (max-width: 640px) {
+  .stage-call { min-height: 560px; }
+  .call-head h1 { font-size: 19px; }
+  .call-head p { font-size: 16px; }
+  .call-tools button { font-size: 18px; padding: 6px 4px; gap: 6px; white-space: nowrap; }
+  .hang-up span { width: 36px; height: 36px; }
+  .sign { font-size: 20px; }
+  .sign:not(:empty) { padding: 10px 14px; }
+  .phone-call { gap: 10px; }
+  .phone-call .notice { font-size: 16px; }
+  .type-box button { font-size: 19px; padding: 8px 14px; }
+  .type-box input { font-size: 19px; }
+  .emergency { font-size: 22px; padding: 8px 14px; gap: 12px; }
+}
+@media (min-width: 1600px) {
+  .character img { width: min(100%, 380px); }
+  .intro h1 { font-size: 68px; }
+}

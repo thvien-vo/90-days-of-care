@@ -87,10 +87,18 @@ function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   });
 }
 
+async function vietnameseVoice(): Promise<SpeechSynthesisVoice | undefined> {
+  return (await loadVoices()).find((v) => v.lang.toLowerCase().startsWith("vi"));
+}
+
+export async function hasVietnameseVoice(): Promise<boolean> {
+  return "speechSynthesis" in window && (await vietnameseVoice()) !== undefined;
+}
+
 export const chromeMouth: Mouth = {
   async speak(text) {
     if (!("speechSynthesis" in window)) return false;
-    const voice = (await loadVoices()).find((v) => v.lang.toLowerCase().startsWith("vi"));
+    const voice = await vietnameseVoice();
     if (!voice) return false;
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
