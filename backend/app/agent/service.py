@@ -12,6 +12,7 @@ from app.agent import flow, memory
 from app.agent.flow import CallState
 from app.db import insert, transaction
 from app.models.extraction import Level, Mood, Reason
+from app.radar import service as radar
 from app.schedule import plan
 from app.schedule import service as schedule
 from app.schedule.service import iso
@@ -172,6 +173,7 @@ def _finalize(conn: sqlite3.Connection, call_id: int, state: CallState, now: dat
         (iso(now), state.outcome, result.level.value if result else None, json.dumps(reasons, ensure_ascii=False), call_id),
     )
     insert(conn, "extractions", call_id=call_id, data=state.extraction.model_dump_json())
+    radar.record_call(conn, patient_id, call_id, state.extraction)
     if result and result.level != Level.XANH:
         _raise_alert(conn, call_id, state, now)
 

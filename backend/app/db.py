@@ -128,6 +128,7 @@ CREATE TABLE IF NOT EXISTS radar_reviews (
   note TEXT NOT NULL DEFAULT '',
   staff TEXT NOT NULL,
   at TEXT NOT NULL,
+  cases INTEGER NOT NULL,
   PRIMARY KEY (drug, symptom)
 );
 CREATE INDEX IF NOT EXISTS ix_sched_patient ON scheduled_calls(patient_id, at);

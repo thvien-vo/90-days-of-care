@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
 from app import db
+from app.radar.service import seed_cohort
 from app.schedule import service
 
 SEED = 2026
@@ -45,6 +46,7 @@ def seed(conn: sqlite3.Connection, today: date) -> None:
     with db.transaction(conn):
         for person in PEOPLE:
             _add_person(conn, person, today)
+        seed_cohort(conn)
 
 
 def reset(conn: sqlite3.Connection, today: date) -> None:
@@ -55,6 +57,7 @@ def reset(conn: sqlite3.Connection, today: date) -> None:
             conn.execute(f"DELETE FROM {table}")
         for person in PEOPLE:
             _add_person(conn, person, today)
+        seed_cohort(conn)
 
 
 def _add_person(conn: sqlite3.Connection, p: Person, today: date) -> int:
