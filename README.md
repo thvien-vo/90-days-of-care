@@ -10,10 +10,12 @@ Bản MVP dự thi VNPT AI Hackathon 2026, Track 1 The Dreamer, đội iamVIEN.
 
 | Trang | Làm được |
 |---|---|
-| Gọi điện | Giả lập cuộc gọi trên web. AI xin phép ghi âm, hỏi thuốc, nhắc chuyện cũ, hỏi rõ triệu chứng. Nói bằng micro hoặc gõ chữ. |
-| Điều dưỡng | Danh sách ai cần gọi trước theo Đỏ, Vàng, Xanh. Nghe đúng đoạn người bệnh kể. Ghi chú, đổi mức, xem lịch 90 ngày, xóa trí nhớ. |
+| Gọi điện | Giả lập cuộc gọi trên web. AI xin phép ghi âm, hỏi thuốc, nhắc chuyện cũ, hỏi rõ triệu chứng. Nói bằng micro hoặc gõ chữ. Người bệnh cũng tự gọi được bằng nút Gọi cho cháu, và nếu đồng ý thì AI soạn sẵn tin cho người nhà, chỉ hiện trên màn hình. |
+| Điều dưỡng | Danh sách ai cần gọi trước theo Đỏ, Vàng, Xanh. Nghe đúng đoạn người bệnh kể. Ghi chú, đổi mức, xem lịch 90 ngày, xóa trí nhớ. Có ca Đỏ thì hiện biểu ngữ và đổ chuông tới khi bấm "Tôi đã nhận". |
+| Nhập đơn | Đưa ảnh đơn vào, kiểm tra và sửa từng dòng, xác nhận người bệnh đồng ý rồi mới tạo 24 cuộc gọi. **Phần đọc ảnh là giả lập, luôn ra cùng một đơn mẫu.** |
+| Tua 90 ngày | Tua lịch của bà Hoa bằng đồng hồ giả: bận thì hẹn lại, lỡ 3 cuộc thì báo điều dưỡng. |
 | Radar | So một thuốc với các thuốc còn lại bằng PRR và khi bình phương trên 1.040 người giả lập. |
-| Kiểm thử | Điểm khi chạy 200 bệnh nhân ảo, kèm các ca sai để đọc lại. |
+| Kiểm thử | Điểm khi chạy bệnh nhân ảo, theo từng bộ và từng cấu hình, kèm các ca sai để đọc lại. |
 
 Mức Đỏ, Vàng, Xanh do bộ luật trong `backend/app/triage` quyết định. AI không chẩn đoán, không khuyên đổi hay ngưng thuốc.
 
@@ -21,9 +23,9 @@ Mức Đỏ, Vàng, Xanh do bộ luật trong `backend/app/triage` quyết đị
 
 - Chưa gọi qua số điện thoại thật.
 - Chưa nối VNPT AI. Đội chưa có tài liệu và khóa API, nên chọn `vnpt` sẽ báo lỗi.
-- Phần hiểu lời kể mặc định là bản giả lập bằng từ khóa. Trên bộ thi 200 người, bản này **còn sót 12/50 ca Đỏ**, chưa đạt mục tiêu 0. Xem [kết quả kiểm thử](docs/ket-qua-kiem-thu.md).
+- Phần hiểu lời kể mặc định là bản giả lập bằng từ khóa. Trên bộ thi mới 200 người, bản này **còn sót 4/50 ca Đỏ**, chưa đạt mục tiêu 0. Xem [kết quả kiểm thử](docs/ket-qua-kiem-thu.md).
 - Chưa đo tỉ lệ nghe sai chữ (WER).
-- Cảnh báo Đỏ chỉ hiện trên bảng điều dưỡng, chưa nhắn tin hay gọi cho ai.
+- Cảnh báo Đỏ chỉ hiện và đổ chuông trên trang Điều dưỡng đang mở, chưa nhắn tin hay gọi cho ai. Tin cho người nhà cũng chưa gửi thật.
 - Lịch gọi được lưu và cập nhật, nhưng chưa tự bấm gọi theo giờ. Khi demo, người dùng tự bấm Nghe.
 - Chưa có đăng nhập. Chỉ chạy trên máy cá nhân.
 
@@ -59,11 +61,12 @@ Trong thư mục `backend`:
 ```powershell
 .venv\Scripts\python -m app.agent.cli          # gõ vai bà Hoa trong terminal
 .venv\Scripts\python -m app.agent.cli --mau    # chạy câu chuyện demo có sẵn
-.venv\Scripts\python -m app.sim.run luyen_tap  # 40 bệnh nhân ảo để chỉnh
-.venv\Scripts\python -m app.sim.run thi        # 200 bệnh nhân ảo để chấm
+.venv\Scripts\python -m app.sim.run luyen_tap  # 120 bệnh nhân ảo để chỉnh
+.venv\Scripts\python -m app.sim.run thi        # bộ thi cũ, 200 người
+.venv\Scripts\python -m app.sim.run thi_2      # bộ thi mới, 200 người
 ```
 
-Trang Kiểm thử hiện "Chưa đo" cho tới khi chạy hai lệnh cuối.
+Trang Kiểm thử hiện "Chưa đo" cho tới khi chạy ba lệnh cuối.
 
 ## Test
 
@@ -77,11 +80,17 @@ npm test
 
 ## Đổi dịch vụ AI
 
-Sửa trong `.env`: `STT_PROVIDER`, `TTS_PROVIDER`, `LLM_PROVIDER`, `OCR_PROVIDER`. Đặt `mock` thì không cần mạng và không cần khóa. `LLM_PROVIDER=openai` dùng được với dịch vụ có API tương thích OpenAI, phần này mới kiểm tra bằng máy chủ giả. Đọc đơn thuốc (OCR) mới có interface và bản giả lập, chưa có màn hình.
+Sửa trong `.env`: `STT_PROVIDER`, `TTS_PROVIDER`, `LLM_PROVIDER`, `OCR_PROVIDER`. Đặt `mock` thì không cần mạng và không cần khóa. `LLM_PROVIDER=openai` dùng được với dịch vụ có API tương thích OpenAI. Đã chạy thử với `gemma3:4b` trên Ollama, cấu hình mẫu nằm trong `.env.example`. Đọc đơn thuốc (OCR) mới có bản giả lập.
+
+Dữ liệu tạo bằng phiên bản cũ của phần mềm được tự cất sang tệp `app-cu-*.db` trong `backend/data`, không bị xóa.
 
 ## Tài liệu
 
 - [Kịch bản demo](docs/kich-ban-demo.md)
 - [Kết quả kiểm thử](docs/ket-qua-kiem-thu.md)
+- [Kiến trúc](docs/kien-truc.md)
+- [Hỏi đáp với giám khảo](docs/hoi-dap-giam-khao.md)
+- [Phiếu bác sĩ duyệt luật](docs/phieu-bac-si.md)
+- [Câu cần hỏi VNPT AI](docs/vnpt/CAN-HOI.md)
 - [Giấy phép thư viện](docs/giay-phep.md)
 - [Luật xếp mức, chưa được bác sĩ duyệt](backend/app/triage/luat_xep_muc.json)
