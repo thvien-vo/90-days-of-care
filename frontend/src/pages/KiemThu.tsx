@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { LevelBadge } from "../components/LevelBadge";
+import { Verdict } from "../components/Verdict";
 import { request, type Level } from "../lib/api";
 import { dateTime } from "../lib/format";
 
@@ -103,28 +104,17 @@ function Result({ result }: { result: SimResult }) {
       <p className="run-info">
         Mô hình <strong>{result.model}</strong>, chạy lúc {dateTime(result.ran_at)}. {s.total} người, ghép từ {result.distinct_cores} mẫu ca.
       </p>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Chỉ số</th>
-              <th>Kết quả</th>
-              <th>Mục tiêu</th>
-              <th>So với mục tiêu</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.name}>
-                <th scope="row">{r.name}</th>
-                <td className="big">{r.value}</td>
-                <td>{r.target}</td>
-                <td>{r.ok === null ? "Không xét" : <strong className={r.ok ? "pass" : "fail"}>{r.ok ? "Đạt" : "Chưa đạt"}</strong>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <dl className="scoreboard">
+        {rows.map((r) => (
+          <div key={r.name}>
+            <dt>
+              {r.name} <span>Mục tiêu: {r.target}</span>
+            </dt>
+            <dd className={r.value.length > 6 ? "score score-text" : "score"}>{r.value}</dd>
+            <dd>{r.ok === null ? "Không xét" : <Verdict ok={r.ok} yes="Đạt" no="Chưa đạt" />}</dd>
+          </div>
+        ))}
+      </dl>
       <h2>Xếp đúng mức theo nhóm</h2>
       <ul className="groups">
         {Object.entries(s.groups).map(([g, v]) => (
@@ -133,11 +123,13 @@ function Result({ result }: { result: SimResult }) {
           </li>
         ))}
       </ul>
-      <h2>Ca sai để đọc lại ({result.wrong.length})</h2>
-      {result.wrong.length === 0 && <p>Không có ca nào sai.</p>}
-      {[...result.wrong].sort((x, y) => severity(y) - severity(x)).map((w) => (
-        <WrongItem key={w.id} item={w} />
-      ))}
+      <details className="fold">
+        <summary>Ca sai để đọc lại ({result.wrong.length})</summary>
+        {result.wrong.length === 0 && <p>Không có ca nào sai.</p>}
+        {[...result.wrong].sort((x, y) => severity(y) - severity(x)).map((w) => (
+          <WrongItem key={w.id} item={w} />
+        ))}
+      </details>
     </>
   );
 }
