@@ -2,18 +2,19 @@
 Mở cả hệ thống bằng một lệnh, từ thư mục gốc của repo:
 
   .\chay.ps1            dùng cấu hình trong .env
-  .\chay.ps1 -TrenMay   nghe, nói và hiểu ngay trên máy, không cần mạng
+  .\chay.ps1 -TrenMay   nghe và nói ngay trên máy, không cần mạng. Hiểu lời kể bằng từ khóa
+  .\chay.ps1 -TrenMay -MoHinh   thêm gemma3:4b chạy trên Ollama. Chậm hơn, và chưa tốt hơn từ khóa
 
 Tắt: bấm Ctrl+C trong cửa sổ này.
 #>
-param([switch]$TrenMay, [int]$Cong = 8000, [switch]$KhongMoChrome)
+param([switch]$TrenMay, [switch]$MoHinh, [int]$Cong = 8000, [switch]$KhongMoChrome)
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $goc = $PSScriptRoot
 $backend = Join-Path $goc "backend"
 $py = Join-Path $backend ".venv\Scripts\python.exe"
-$moHinh = Join-Path $backend "data\mo-hinh"
+$thuMucGiong = Join-Path $backend "data\mo-hinh"
 $giong = "vi_VN-vais1000-medium.onnx"
 $thieu = @()
 
@@ -48,21 +49,18 @@ if (-not (Test-Path (Join-Path $goc "frontend\dist\index.html"))) {
 }
 if (Test-Cong $Cong) { $thieu += "Cổng $Cong đang có chương trình khác dùng. Tắt nó, hoặc chạy: .\chay.ps1 -Cong 8001" }
 
-if ($TrenMay) {
-    $env:STT_PROVIDER = "local"; $env:TTS_PROVIDER = "local"
-    if (Test-Cong 11434) {
-        $env:LLM_PROVIDER = "openai"; $env:OPENAI_BASE_URL = "http://127.0.0.1:11434/v1"; $env:OPENAI_API_KEY = "ollama"
-        $env:OPENAI_MODEL = "gemma3:4b"; $env:OPENAI_JSON_MODE = "json_schema"; $env:OPENAI_TIMEOUT_SECONDS = "4"
-    } else {
-        Write-Host "Ollama chưa bật, nên phần hiểu lời kể chỉ dùng từ khóa."
-        $env:LLM_PROVIDER = "mock"
-    }
+if ($TrenMay) { $env:STT_PROVIDER = "local"; $env:TTS_PROVIDER = "local"; $env:LLM_PROVIDER = "mock" }
+if ($MoHinh) {
+    $env:LLM_PROVIDER = "openai"; $env:OPENAI_BASE_URL = "http://127.0.0.1:11434/v1"; $env:OPENAI_API_KEY = "ollama"
+    $env:OPENAI_MODEL = "gemma3:4b"; $env:OPENAI_JSON_MODE = "json_schema"; $env:OPENAI_TIMEOUT_SECONDS = "4"
+    if (-not (Test-Cong 11434)) { $thieu += "Ollama chưa bật. Mở ứng dụng Ollama, hoặc bỏ -MoHinh" }
+    elseif (-not (((Invoke-RestMethod "http://127.0.0.1:11434/api/tags").models | ForEach-Object { $_.name }) -contains "gemma3:4b")) { $thieu += "Chưa có mô hình. Chạy: ollama pull gemma3:4b" }
 }
 $docTrenMay = (Get-CauHinh "TTS_PROVIDER") -eq "local"
 $ngheTrenMay = (Get-CauHinh "STT_PROVIDER") -eq "local"
 if (($docTrenMay -or $ngheTrenMay) -and (Test-Path $py)) {
     if (-not (Test-Goi "faster_whisper, piper_tts")) { $thieu += "Chưa cài phần nghe và nói trên máy. Chạy: backend\.venv\Scripts\python -m pip install -r backend\requirements-local.txt" }
-    if (($docTrenMay -and -not (Test-Path (Join-Path $moHinh $giong))) -or ($ngheTrenMay -and -not (Get-CauHinh "LOCAL_STT_MODEL") -and -not (Test-Path (Join-Path $moHinh "whisper-turbo\model.bin")))) {
+    if (($docTrenMay -and -not (Test-Path (Join-Path $thuMucGiong $giong))) -or ($ngheTrenMay -and -not (Get-CauHinh "LOCAL_STT_MODEL") -and -not (Test-Path (Join-Path $thuMucGiong "whisper-turbo\model.bin")))) {
         $thieu += "Chưa tải giọng và mô hình nghe (khoảng 1,7 GB). Chạy: cd backend; .venv\Scripts\python -m app.tai_giong; cd .."
     }
 }
@@ -79,7 +77,7 @@ try {
     if ($docTrenMay -and -not (Test-Cong 5001)) {
         Write-Host "Đang mở bộ đọc..."
         # Chỉ nhận kết nối từ chính máy này.
-        $doc = Start-Process $py -ArgumentList "-m", "piper_tts.http_server", "-m", $giong, "--host", "127.0.0.1", "--port", "5001" -WorkingDirectory $moHinh -PassThru -WindowStyle Hidden
+        $doc = Start-Process $py -ArgumentList "-m", "piper_tts.http_server", "-m", $giong, "--host", "127.0.0.1", "--port", "5001" -WorkingDirectory $thuMucGiong -PassThru -WindowStyle Hidden
     }
     Write-Host "Đang mở hệ thống..."
     $web = Start-Process $py -ArgumentList "-m", "uvicorn", "app.main:app", "--port", "$Cong", "--log-level", "warning" -WorkingDirectory $backend -PassThru -NoNewWindow

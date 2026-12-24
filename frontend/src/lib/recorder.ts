@@ -2,8 +2,16 @@ import { downsample, encodeWav, WAV_RATE } from "./wav";
 
 const WORKLET = `
 class Tap extends AudioWorkletProcessor {
+  // Gộp khoảng 20 mili giây một lần gửi. Gửi từng mẩu 128 mẫu thì máy yếu xử lý không kịp.
+  held = [];
   process(inputs) {
-    if (inputs[0][0]) this.port.postMessage(inputs[0][0].slice());
+    if (inputs[0][0]) this.held.push(inputs[0][0].slice());
+    if (this.held.length >= 8) {
+      const out = new Float32Array(this.held.length * 128);
+      this.held.forEach((h, i) => out.set(h, i * 128));
+      this.port.postMessage(out);
+      this.held = [];
+    }
     return true;
   }
 }
