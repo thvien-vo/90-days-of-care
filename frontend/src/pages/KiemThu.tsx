@@ -135,11 +135,17 @@ function Result({ result }: { result: SimResult }) {
       </ul>
       <h2>Ca sai để đọc lại ({result.wrong.length})</h2>
       {result.wrong.length === 0 && <p>Không có ca nào sai.</p>}
-      {result.wrong.map((w) => (
+      {[...result.wrong].sort((x, y) => severity(y) - severity(x)).map((w) => (
         <WrongItem key={w.id} item={w} />
       ))}
     </>
   );
+}
+
+/** Ca Đỏ bị sót lên đầu, rồi ca xếp sai mức, rồi ca chỉ bóc thiếu thông tin. */
+function severity(w: WrongCase): number {
+  if (w.truth.level === w.got.level) return 0;
+  return w.truth.level === "do" ? 2 : 1;
 }
 
 function WrongItem({ item }: { item: WrongCase }) {
