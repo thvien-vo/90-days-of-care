@@ -10,11 +10,12 @@ Bản MVP dự thi VNPT AI Hackathon 2026, Track 1 The Dreamer, đội iamVIEN.
 
 | Trang | Làm được |
 |---|---|
-| Gọi điện | Giả lập cuộc gọi trên web. AI xin phép ghi âm, hỏi thuốc, nhắc chuyện cũ, hỏi rõ triệu chứng. Nói bằng micro hoặc gõ chữ. Người bệnh cũng tự gọi được bằng nút Gọi cho cháu, và nếu đồng ý thì AI soạn sẵn tin cho người nhà, chỉ hiện trên màn hình. |
-| Điều dưỡng | Danh sách ai cần gọi trước theo Đỏ, Vàng, Xanh. Nghe đúng đoạn người bệnh kể. Ghi chú, đổi mức, xem lịch 90 ngày, xóa trí nhớ. Có ca Đỏ thì hiện biểu ngữ và đổ chuông tới khi bấm "Tôi đã nhận". |
-| Nhập đơn | Đưa ảnh đơn vào, kiểm tra và sửa từng dòng, xác nhận người bệnh đồng ý rồi mới tạo 24 cuộc gọi. **Phần đọc ảnh là giả lập, luôn ra cùng một đơn mẫu.** |
-| Tua 90 ngày | Tua lịch của bà Hoa bằng đồng hồ giả: bận thì hẹn lại, lỡ 3 cuộc thì báo điều dưỡng. |
-| Radar | So một thuốc với các thuốc còn lại bằng PRR và khi bình phương trên 1.040 người giả lập. |
+| Cuộc gọi | Đóng vai điện thoại của người bệnh. Giả lập cuộc gọi trên web. AI xin phép ghi âm, hỏi thuốc, nhắc chuyện cũ, hỏi rõ triệu chứng. Nói bằng micro hoặc gõ chữ. Người bệnh cũng tự gọi được bằng nút Gọi cho cháu, và nếu đồng ý thì AI soạn sẵn tin cho người nhà, chỉ hiện trên màn hình. |
+| Cần gọi | Trang đầu tiên, dành cho điều dưỡng. Bảng tin ai cần gọi trước theo Đỏ, Vàng, Xanh. Nghe đúng đoạn người bệnh kể. Ghi đã gọi, ghi chú, đổi mức, tìm người bệnh. Có ca Đỏ thì hiện biểu ngữ và đổ chuông tới khi bấm "Tôi đã nhận". |
+| Hồ sơ | Bấm tên người bệnh để mở: lịch 90 ngày, các cuộc gọi, điều AI nhớ (xóa được) và nhật ký chăm sóc. |
+| Đơn thuốc | Đưa ảnh đơn vào, kiểm tra và sửa từng dòng, xác nhận người bệnh đồng ý rồi mới tạo 24 cuộc gọi. **Phần đọc ảnh là giả lập, luôn ra cùng một đơn mẫu.** |
+| Lịch 90 ngày | Tua lịch của bà Hoa bằng đồng hồ giả: bận thì hẹn lại, lỡ 3 cuộc thì báo điều dưỡng. |
+| Tín hiệu thuốc | So một thuốc với các thuốc còn lại bằng PRR và khi bình phương trên 1.040 người giả lập. |
 | Kiểm thử | Điểm khi chạy bệnh nhân ảo, theo từng bộ và từng cấu hình, kèm các ca sai để đọc lại. |
 
 Mức Đỏ, Vàng, Xanh do bộ luật trong `backend/app/triage` quyết định. AI không chẩn đoán, không khuyên đổi hay ngưng thuốc.
@@ -25,7 +26,7 @@ Mức Đỏ, Vàng, Xanh do bộ luật trong `backend/app/triage` quyết đị
 - Chưa nối VNPT AI. Đội chưa có tài liệu và khóa API, nên chọn `vnpt` sẽ báo lỗi.
 - Phần hiểu lời kể mặc định là bản giả lập bằng từ khóa. Trên bộ thi mới 200 người, bản này **còn sót 4/50 ca Đỏ**, chưa đạt mục tiêu 0. Thêm mô hình gemma3:4b thì không sót nhưng báo Đỏ nhầm 31/150 ca. Xem [kết quả kiểm thử](docs/ket-qua-kiem-thu.md).
 - Chưa đo tỉ lệ nghe sai chữ (WER).
-- Cảnh báo Đỏ chỉ hiện và đổ chuông trên trang Điều dưỡng đang mở, chưa nhắn tin hay gọi cho ai. Tin cho người nhà cũng chưa gửi thật.
+- Cảnh báo Đỏ chỉ hiện và đổ chuông trên trang Cần gọi hoặc Hồ sơ đang mở, chưa nhắn tin hay gọi cho ai. Tin cho người nhà cũng chưa gửi thật.
 - Lịch gọi được lưu và cập nhật, nhưng chưa tự bấm gọi theo giờ. Khi demo, người dùng tự bấm Nghe.
 - Chưa có đăng nhập. Chỉ chạy trên máy cá nhân.
 
@@ -50,7 +51,7 @@ cd backend
 .venv\Scripts\python -m uvicorn app.main:app
 ```
 
-Mở http://127.0.0.1:8000 bằng Chrome. Lần đầu chạy, dữ liệu giả lập được tạo sẵn. Nút **Đặt lại demo** ở cuối trang đưa dữ liệu về ban đầu.
+Mở http://127.0.0.1:8000 bằng Chrome. Lần đầu chạy, dữ liệu giả lập được tạo sẵn. **Đặt lại demo** nằm trong bảng mở ra khi bấm tên người trực, đưa dữ liệu về ban đầu.
 
 `.env.example` chọn sẵn nghe và nói bằng Chrome. Tính năng nghe của Chrome gửi tiếng nói tới máy chủ của Google nên cần mạng. Không có mạng thì gõ chữ, mọi phần còn lại vẫn chạy. Máy cần có giọng đọc tiếng Việt, nếu không thì màn hình chỉ hiện chữ.
 

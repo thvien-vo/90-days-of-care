@@ -7,11 +7,11 @@ Một máy chủ FastAPI, một cơ sở dữ liệu SQLite, một trang web Rea
 ```mermaid
 flowchart LR
   subgraph Web["Trang web (React)"]
-    GD[Gọi điện]
-    DD[Điều dưỡng]
-    ND[Nhập đơn]
-    TN[Tua 90 ngày]
-    RD[Radar]
+    DD["Cần gọi, Hồ sơ"]
+    GD[Cuộc gọi]
+    ND[Đơn thuốc]
+    TN[Lịch 90 ngày]
+    RD[Tín hiệu thuốc]
     KT[Kiểm thử]
   end
   subgraph May["Máy chủ (FastAPI)"]
@@ -41,7 +41,7 @@ Chỉ `adapters/` biết đang dùng nhà cung cấp nào. Đổi nhà cung cấ
 ```mermaid
 sequenceDiagram
   participant B as Người bệnh
-  participant W as Trang Gọi điện
+  participant W as Trang Cuộc gọi
   participant M as Máy chủ
   participant L as Mô hình ngôn ngữ
   participant T as Luật xếp mức
@@ -77,7 +77,7 @@ sequenceDiagram
 
 - `backend/data/app.db`: người bệnh giả lập, lịch, lời thoại, cảnh báo, nhật ký chăm sóc.
 - `backend/data/audio/`: tệp WAV từng lượt nói, chỉ khi người bệnh đồng ý.
-- `backend/data/tua-nhanh.db`: riêng cho trang Tua 90 ngày, không đụng dữ liệu chính.
+- `backend/data/tua-nhanh.db`: riêng cho trang Lịch 90 ngày, không đụng dữ liệu chính.
 - `backend/data/sim/`: kết quả chạy bệnh nhân ảo.
 
 Thư mục `backend/data` không nằm trong git. Ảnh đơn thuốc không được lưu.

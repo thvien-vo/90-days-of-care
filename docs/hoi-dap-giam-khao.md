@@ -42,7 +42,7 @@ Không. Radar chỉ cho thấy một triệu chứng gặp ở người dùng th
 Mỗi người có 24 cuộc, tổng 78 phút trong 90 ngày. AI gọi thay phần đó, điều dưỡng chỉ gọi những người lên danh sách. Đội chưa đo tiết kiệm được bao nhiêu thời gian trong thực tế.
 
 **14. Ca Đỏ lúc nửa đêm thì ai nhận?**
-AI chỉ gọi từ 7 giờ tới trước 21 giờ. Có ca Đỏ thì trang Điều dưỡng hiện biểu ngữ và đổ chuông tới khi có người bấm "Tôi đã nhận". Chưa có nhắn tin hay gọi tự động cho người trực, nên phải có người mở trang đó.
+AI chỉ gọi từ 7 giờ tới trước 21 giờ. Có ca Đỏ thì trang Cần gọi hiện biểu ngữ và đổ chuông tới khi có người bấm "Tôi đã nhận". Chưa có nhắn tin hay gọi tự động cho người trực, nên phải có người mở trang đó.
 
 **15. Bước tiếp theo là gì?**
 Nối VNPT AI khi có khóa, đo nghe sai chữ trên giọng thật, nhờ bác sĩ duyệt luật, rồi mới tính tới thử nghiệm nhỏ có bệnh viện giám sát.
