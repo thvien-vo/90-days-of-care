@@ -7,7 +7,8 @@ import wave
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, model_validator
 
@@ -132,11 +133,6 @@ def get_call(call_id: int, conn: Conn, now: Now):
 @router.post("/calls/{call_id}/turns")
 def add_turn(call_id: int, body: TurnIn, conn: Conn, services: Services, config: Config, now: Now):
     text = body.text.strip()
-    if body.source == "giong_noi":
-        try:
-            text = services.stt.transcribe(b"", "", client_text=text).text
-        except AdapterError as e:
-            raise HTTPException(502, str(e)) from None
     try:
         state = service.add_turn(
             conn, services.llm, call_id, text, now, expected_turn=body.expected_turn, source=body.source,
@@ -169,6 +165,49 @@ def end_call(call_id: int, conn: Conn, now: Now):
     return call_view(conn, call_id, now)
 
 
+async def _read_wav(request: Request) -> tuple[bytes, int]:
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > MAX_AUDIO_BYTES:
+            raise HTTPException(413, "Đoạn ghi âm quá dài")
+    try:
+        with wave.open(io.BytesIO(bytes(data))) as w:
+            return bytes(data), int(w.getnframes() * 1000 / w.getframerate())
+    except (wave.Error, EOFError, ZeroDivisionError):
+        raise HTTPException(415, "Chỉ nhận âm thanh WAV") from None
+
+
+@router.post("/calls/{call_id}/transcribe")
+async def transcribe(call_id: int, request: Request, conn: Conn, services: Services):
+    """Đổi tiếng nói thành chữ khi bộ nghe chạy ở máy chủ. Tiếng chỉ nằm trong bộ nhớ, không ghi xuống đĩa."""
+    call = conn.execute("SELECT ended_at FROM calls WHERE id = ?", (call_id,)).fetchone()
+    if call is None:
+        raise HTTPException(404, "Không có cuộc gọi này")
+    if call["ended_at"]:
+        raise HTTPException(400, "Cuộc gọi đã kết thúc")
+    data, _ = await _read_wav(request)
+    try:
+        return {"text": (await run_in_threadpool(services.stt.transcribe, data, "audio/wav")).text}
+    except AdapterError as e:
+        raise HTTPException(502, str(e)) from None
+
+
+@router.get("/calls/{call_id}/speech/{turn_no}")
+def speech(call_id: int, turn_no: int, conn: Conn, services: Services):
+    """Tiếng đọc câu của AI. Chỉ đọc đúng câu đã lưu, không nhận chữ tùy ý. 204 là nhà cung cấp này không tạo tiếng."""
+    row = conn.execute("SELECT text FROM turns WHERE call_id = ? AND turn_no = ? AND speaker = 'ai'", (call_id, turn_no)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Không có câu này")
+    try:
+        said = services.tts.speak(row["text"])
+    except AdapterError as e:
+        raise HTTPException(502, str(e)) from None
+    if said.audio is None:
+        return Response(status_code=204)
+    return Response(said.audio, media_type=said.mime, headers={"Cache-Control": "no-store"})
+
+
 @router.put("/calls/{call_id}/audio/{turn_no}", status_code=201)
 async def upload_audio(call_id: int, turn_no: int, clip_start_ms: int, request: Request, conn: Conn, config: Config):
     """Nhận tiếng nói của một lượt. Chưa đồng ý ghi âm thì từ chối, không ghi gì xuống đĩa."""
@@ -183,16 +222,7 @@ async def upload_audio(call_id: int, turn_no: int, clip_start_ms: int, request: 
     if clip_start_ms < 0:
         raise HTTPException(422, "clip_start_ms không hợp lệ")
 
-    data = bytearray()
-    async for chunk in request.stream():
-        data += chunk
-        if len(data) > MAX_AUDIO_BYTES:
-            raise HTTPException(413, "Đoạn ghi âm quá dài")
-    try:
-        with wave.open(io.BytesIO(bytes(data))) as w:
-            duration_ms = int(w.getnframes() * 1000 / w.getframerate())
-    except (wave.Error, EOFError, ZeroDivisionError):
-        raise HTTPException(415, "Chỉ nhận âm thanh WAV") from None
+    data, duration_ms = await _read_wav(request)
 
     config.audio_dir.mkdir(parents=True, exist_ok=True)
     name = f"{call_id}-{turn_no}.wav"

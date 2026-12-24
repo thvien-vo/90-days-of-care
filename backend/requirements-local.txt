@@ -1,0 +1,3 @@
+# Chỉ cần khi STT_PROVIDER=local hoặc TTS_PROVIDER=local. Giấy phép: docs/giay-phep.md
+faster-whisper==1.2.1
+piper-tts[http]==1.9.2

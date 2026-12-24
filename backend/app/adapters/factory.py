@@ -3,17 +3,19 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from app.adapters import browser, mocks, vnpt
+from app.adapters import browser, local_voice, mocks, vnpt
 from app.adapters.base import LLM, OCR, STT, TTS, AdapterError
 from app.adapters.llm_mock import MockLLM
 from app.adapters.llm_openai import OpenAICompatLLM
 from app.config import Settings
 
 STT_PROVIDERS: dict[str, Callable] = {
-    "mock": lambda s: mocks.MockSTT(), "browser": lambda s: browser.BrowserSTT(), "vnpt": vnpt.SmartVoiceSTT,
+    "mock": lambda s: mocks.MockSTT(), "browser": lambda s: browser.BrowserSTT(), "local": local_voice.WhisperSTT,
+    "vnpt": vnpt.SmartVoiceSTT,
 }
 TTS_PROVIDERS: dict[str, Callable] = {
-    "mock": lambda s: mocks.MockTTS(), "browser": lambda s: browser.BrowserTTS(), "vnpt": vnpt.SmartVoiceTTS,
+    "mock": lambda s: mocks.MockTTS(), "browser": lambda s: browser.BrowserTTS(), "local": local_voice.PiperTTS,
+    "vnpt": vnpt.SmartVoiceTTS,
 }
 LLM_PROVIDERS: dict[str, Callable] = {"mock": lambda s: MockLLM(), "openai": OpenAICompatLLM, "vnpt": vnpt.SmartBotLLM}
 OCR_PROVIDERS: dict[str, Callable] = {"mock": lambda s: mocks.MockOCR(), "vnpt": vnpt.SmartReaderOCR}

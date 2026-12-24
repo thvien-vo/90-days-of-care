@@ -14,6 +14,7 @@ import pytest
 
 from app.adapters import factory
 from app.adapters.base import AdapterError, ExtractRequest, LineRequest, MemoryRequest, PrescriptionItem, Speech, Transcript
+from app.adapters.local_voice import PiperTTS
 from app.adapters.llm_openai import OpenAICompatLLM
 from app.config import REPO_ROOT, get_settings, load_env_file
 from app.models.extraction import TurnExtraction
@@ -48,6 +49,8 @@ def build(kind, table, name, monkeypatch):
         for key, value in {"BASE_URL": "http://may-chu-gia/v1", "API_KEY": "khoa-gia", "MODEL": "mo-hinh-gia"}.items():
             monkeypatch.setenv(f"OPENAI_{key}", value)
         return OpenAICompatLLM(get_settings(), httpx.MockTransport(fake_openai))
+    elif name == "local" and kind == "TTS":
+        return PiperTTS(get_settings(), None if REAL else httpx.MockTransport(lambda r: httpx.Response(200, content=wav())))
     try:
         return table[name](get_settings())
     except AdapterError as e:

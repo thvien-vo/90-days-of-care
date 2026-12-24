@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+MODELS_DIR = REPO_ROOT / "backend" / "data" / "mo-hinh"
 
 
 def load_env_file(path: Path) -> None:
@@ -30,6 +31,9 @@ class Settings:
     openai_model: str
     openai_timeout: float
     openai_json_mode: str
+    local_tts_url: str
+    local_stt_model: str
+    local_stt_device: str
     data_dir: Path
 
     @property
@@ -62,5 +66,8 @@ def get_settings() -> Settings:
         openai_model=env("OPENAI_MODEL"),
         openai_timeout=float(env("OPENAI_TIMEOUT_SECONDS", "4")),
         openai_json_mode=env("OPENAI_JSON_MODE", "json_object"),
+        local_tts_url=env("LOCAL_TTS_URL", "http://127.0.0.1:5001"),
+        local_stt_model=env("LOCAL_STT_MODEL", str(MODELS_DIR / "whisper-turbo")),
+        local_stt_device=env("LOCAL_STT_DEVICE", "auto"),
         data_dir=Path(env("DATA_DIR", str(REPO_ROOT / "backend" / "data"))),
     )
