@@ -25,7 +25,7 @@ export function Post({ person, level, at, now, item, children }: { person: Perso
           <Link to={profile} className="post-name">
             {capital(name)}
           </Link>
-          <span className="post-age">{person.age} tuổi</span>
+          <span>{person.age} tuổi</span>
           {item?.in_call ? <span>đang gọi</span> : <Ago at={at} now={now} />}
           <LevelBadge level={level} />
           <Menu label={`Thêm về ${name}`} className="post-more" button={<Icon name="more" size={20} />}>
