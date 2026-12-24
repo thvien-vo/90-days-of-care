@@ -108,7 +108,7 @@ function pick(page: string, rest: string[]) {
     case "tin-hieu-thuoc":
       return { nav: "/tin-hieu-thuoc", title: "Tín hiệu thuốc", content: <Radar drug={rest[0]} symptom={rest[1]} /> };
     case "kiem-thu":
-      return { nav: "/kiem-thu", title: "Kiểm thử", content: <KiemThu /> };
+      return { nav: "/kiem-thu", title: "Kiểm thử", content: <KiemThu set={rest[0]} /> };
     default:
       return {
         nav: "",

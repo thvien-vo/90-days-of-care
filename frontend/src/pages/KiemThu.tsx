@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { LevelBadge } from "../components/LevelBadge";
+import { PageHead } from "../components/PageHead";
+import { Empty, Failed, Skeleton } from "../components/States";
+import { Tabs } from "../components/Tabs";
 import { Verdict } from "../components/Verdict";
 import { request, type Level } from "../lib/api";
-import { dateTime } from "../lib/format";
+import { capital, dateTime } from "../lib/format";
 
 interface Answer {
   level: Level;
@@ -51,98 +54,99 @@ const GROUPS: Record<string, string> = {
 const number = (v: number, digits: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const percent = (v: number) => `${number(v * 100, 1)}%`;
 
-export function KiemThu() {
+export function KiemThu({ set }: { set?: string }) {
   const [data, setData] = useState<Results | null>(null);
   const [error, setError] = useState("");
-  const [chosen, setChosen] = useState<SetName>("thi_2");
-  const [config, setConfig] = useState(0);
-  useEffect(() => {
+  const [model, setModel] = useState("");
+  const load = useCallback(() => {
+    setError("");
     request<Results>("/sim").then(setData, (e: Error) => setError(e.message));
   }, []);
-
-  if (error) return <p className="notice notice-red" role="alert">{error}</p>;
-  if (!data) return <p>Đang tải kết quả.</p>;
-  const results = data[chosen];
-  const result = results[Math.min(config, results.length - 1)];
+  useEffect(load, [load]);
+  const chosen = SETS.find((s) => s.id === set)?.id ?? SETS[0].id;
+  const results = data?.[chosen];
+  const result = results?.find((r) => r.model === model) ?? results?.[0];
   return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>Kiểm thử với bệnh nhân ảo</h1>
-          <p>Đáp án viết sẵn trong hồ sơ từng người, không lấy từ bộ luật xếp mức.</p>
-        </div>
-        <div className="row" role="group" aria-label="Chọn bộ">
-          {SETS.map((s) => (
-            <button key={s.id} aria-pressed={chosen === s.id} className={chosen === s.id ? "primary" : ""} onClick={() => {
-              setChosen(s.id);
-              setConfig(0);
-            }}>
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      {results.length > 1 && (
-        <div className="row configs" role="group" aria-label="Chọn cấu hình">
-          {results.map((r, i) => (
-            <button key={r.model} aria-pressed={r === result} className={r === result ? "primary" : ""} onClick={() => setConfig(i)}>
+    <div className="sheet">
+      <PageHead title="Kiểm thử">
+        <Tabs label="Bộ đề" current={`/kiem-thu/${chosen}`} items={SETS.map((s) => ({ to: `/kiem-thu/${s.id}`, text: s.label }))} />
+      </PageHead>
+      {error && <Failed message={error} onRetry={load} />}
+      {!data && !error && <Skeleton kind="row" rows={5} />}
+      {results && results.length > 1 && (
+        <div className="acts sheet-row" role="group" aria-label="Chọn cấu hình">
+          {results.map((r) => (
+            <button key={r.model} aria-pressed={r === result} onClick={() => setModel(r.model)}>
               {r.is_mock ? "Chỉ từ khóa" : `Từ khóa và ${r.model}`}
             </button>
           ))}
         </div>
       )}
-      {result ? (
-        <Result key={`${chosen}-${result.model}`} result={result} />
-      ) : (
-        <p className="notice">
-          Chưa đo. Chạy trong thư mục backend: <code>.venv\Scripts\python -m app.sim.run {chosen}</code>
-        </p>
+      {result && <Result key={`${chosen}-${result.model}`} result={result} />}
+      {data && !result && (
+        <Empty title="Chưa đo">
+          <p>
+            Chạy trong thư mục backend: <code>.venv\Scripts\python -m app.sim.run {chosen}</code>
+          </p>
+        </Empty>
       )}
-    </>
+    </div>
   );
 }
 
 function Result({ result }: { result: SimResult }) {
   const { scores: s, targets: t } = result;
   const rows: { name: string; value: string; target: string; ok: boolean | null }[] = [
-    { name: `Ca Đỏ bị bỏ sót, trong ${s.red_total} ca`, value: String(s.red_missed), target: String(t.red_missed), ok: s.red_missed <= t.red_missed },
-    { name: "Xếp đúng mức", value: percent(s.level_accuracy), target: `từ ${number(t.level_accuracy * 100, 0)}%`, ok: s.level_accuracy >= t.level_accuracy },
-    { name: "F1 bóc thuốc và triệu chứng", value: s.f1 === null ? "Chưa đo" : number(s.f1, 3), target: `từ ${number(t.f1, 2)}`, ok: s.f1 === null ? null : s.f1 >= t.f1 },
-    { name: "Chữ nghe sai (WER)", value: s.wer === null ? "Chưa đo" : percent(s.wer), target: `tối đa ${number(t.wer * 100, 0)}%`, ok: s.wer === null ? null : s.wer <= t.wer },
-    { name: `Ca báo Đỏ nhầm, trong ${s.total - s.red_total} ca`, value: String(s.false_red), target: "không đặt", ok: null },
+    { name: `Ca Đỏ bị bỏ sót, trong ${s.red_total} ca`, value: String(s.red_missed), target: `mục tiêu ${t.red_missed}`, ok: s.red_missed <= t.red_missed },
+    { name: "Xếp đúng mức", value: percent(s.level_accuracy), target: `mục tiêu từ ${number(t.level_accuracy * 100, 0)}%`, ok: s.level_accuracy >= t.level_accuracy },
+    { name: "F1 bóc thuốc và triệu chứng", value: s.f1 === null ? "Chưa đo" : number(s.f1, 3), target: `mục tiêu từ ${number(t.f1, 2)}`, ok: s.f1 === null ? null : s.f1 >= t.f1 },
+    { name: "Chữ nghe sai (WER)", value: s.wer === null ? "Chưa đo" : percent(s.wer), target: `mục tiêu tối đa ${number(t.wer * 100, 0)}%`, ok: s.wer === null ? null : s.wer <= t.wer },
+    { name: `Ca báo Đỏ nhầm, trong ${s.total - s.red_total} ca`, value: String(s.false_red), target: "không đặt mục tiêu", ok: null },
   ];
   return (
     <>
-      {result.is_mock && (
-        <p className="notice">
-          <strong>Chỉ chạy bằng từ khóa, chưa có mô hình AI.</strong> Điểm này không phải chất lượng AI.
-        </p>
-      )}
-      <p className="run-info">
-        Mô hình <strong>{result.model}</strong>, chạy lúc {dateTime(result.ran_at)}. {s.total} người, ghép từ {result.distinct_cores} mẫu ca.
+      <p className="sheet-row">
+        {result.is_mock && (
+          <>
+            <b>Chỉ chạy bằng từ khóa, chưa có mô hình AI. Điểm này không phải chất lượng AI.</b>
+            <br />
+          </>
+        )}
+        Mô hình {result.model}, chạy lúc {dateTime(result.ran_at)}. {s.total} bệnh nhân ảo, ghép từ {result.distinct_cores} mẫu ca. Đáp án viết sẵn trong hồ sơ từng người, không lấy từ bộ luật xếp mức.
         {result.seconds?.extract && <> {speed(result.seconds.extract)}</>}
       </p>
-      <dl className="scoreboard">
+      <dl className="scores">
         {rows.map((r) => (
           <div key={r.name}>
             <dt>
-              {r.name} <span>Mục tiêu: {r.target}</span>
+              {r.name}
+              <small>{capital(r.target)}</small>
             </dt>
-            <dd className={r.value.length > 6 ? "score score-text" : "score"}>{r.value}</dd>
-            <dd>{r.ok === null ? "Không xét" : <Verdict ok={r.ok} yes="Đạt" no="Chưa đạt" />}</dd>
+            <dd>{r.value}</dd>
+            <dd>{r.ok === null ? <span>Không xét</span> : <Verdict ok={r.ok} yes="Đạt" no="Chưa đạt" />}</dd>
           </div>
         ))}
       </dl>
-      <h2>Xếp đúng mức theo nhóm</h2>
-      <ul className="groups">
-        {Object.entries(s.groups).map(([g, v]) => (
-          <li key={g}>
-            {GROUPS[g] ?? g}: <strong>{v.right}/{v.total}</strong>
-          </li>
-        ))}
-      </ul>
-      <details className="fold">
-        <summary>Ca sai để đọc lại ({result.wrong.length})</summary>
+      <section className="sheet-row">
+        <h2>Xếp đúng mức theo nhóm</h2>
+        <dl className="bars">
+          {Object.entries(s.groups).map(([g, v]) => (
+            <div key={g}>
+              <dt>{GROUPS[g] ?? g}</dt>
+              <dd>
+                <span className="bar" data-kind="rest" style={{ "--w": `${(v.right / v.total) * 100}%` } as CSSProperties} aria-hidden="true" />
+                <b>
+                  {v.right}/{v.total}
+                </b>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <details className="fold sheet-row">
+        <summary>
+          <b>Ca sai để đọc lại ({result.wrong.length})</b>
+        </summary>
         {result.wrong.length === 0 && <p>Không có ca nào sai.</p>}
         {[...result.wrong].sort((x, y) => severity(y) - severity(x)).map((w) => (
           <WrongItem key={w.id} item={w} />
@@ -167,13 +171,16 @@ function severity(w: WrongCase): number {
 
 function WrongItem({ item }: { item: WrongCase }) {
   return (
-    <details className="call-item">
+    <details className="fold">
       <summary>
-        {item.id}. Đúng ra <LevelBadge level={item.truth.level} /> máy xếp <LevelBadge level={item.got.level} />
+        <b>{item.id}</b>
+        <span>
+          Đúng ra <LevelBadge level={item.truth.level} /> máy xếp <LevelBadge level={item.got.level} />
+        </span>
       </summary>
       {item.missing.length > 0 && <p>Bóc thiếu: {item.missing.join(", ")}</p>}
       {item.extra.length > 0 && <p>Bóc thừa: {item.extra.join(", ")}</p>}
-      <ol>
+      <ol className="wrong-talk">
         {item.talk.map(([who, text], i) => (
           <li key={i}>
             <strong>{who}:</strong> {text}
