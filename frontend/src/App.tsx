@@ -9,6 +9,7 @@ import type { Info } from "./lib/api";
 import { useRoute } from "./lib/route";
 import { DieuDuong } from "./pages/DieuDuong";
 import { GoiDien } from "./pages/GoiDien";
+import { HoSo } from "./pages/HoSo";
 import { KiemThu } from "./pages/KiemThu";
 import { NhapDon } from "./pages/NhapDon";
 import { Radar } from "./pages/Radar";
@@ -97,6 +98,8 @@ function pick(page: string, rest: string[], info: Info) {
       return { nav: "/", title: "Cần gọi", content: <DieuDuong tab={page} /> };
     case "tim":
       return { nav: "", title: "Tìm người bệnh", content: <TimKiem /> };
+    case "nguoi-benh":
+      return { nav: "/lich-90-ngay", title: "Hồ sơ", content: <HoSo key={id} id={id ?? 0} tab={rest[1]} /> };
     case "cuoc-goi":
       return { nav: "/cuoc-goi", title: "Cuộc gọi", content: <GoiDien patientId={id} /> };
     case "don-thuoc":
