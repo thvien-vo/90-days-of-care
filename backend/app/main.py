@@ -1,0 +1,64 @@
+"""Khởi động máy chủ: python -m uvicorn app.main:app"""
+
+from contextlib import asynccontextmanager
+from datetime import date
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from app import db
+from app.adapters.factory import build_adapters
+from app.api import calls
+from app.config import REPO_ROOT, get_settings
+from app.seed import seed
+from app.triage.lexicon import RULES_STATUS
+
+DIST = REPO_ROOT / "frontend" / "dist"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+    app.state.settings = settings
+    app.state.adapters = build_adapters(settings)
+    conn = db.connect(settings.db_path)
+    try:
+        db.create_tables(conn)
+        if conn.execute("SELECT COUNT(*) FROM patients").fetchone()[0] == 0:
+            seed(conn, date.today())
+    finally:
+        conn.close()
+    yield
+
+
+app = FastAPI(title="90 Days of Care (dữ liệu giả lập)", lifespan=lifespan)
+app.include_router(calls.router)
+
+
+@app.get("/api/info")
+def info():
+    a = app.state.adapters
+    return {
+        "simulated": True,
+        "rules_status": RULES_STATUS,
+        "stt": {"name": a.stt.name, "in_browser": a.stt.runs_in_browser},
+        "tts": {"name": a.tts.name, "in_browser": a.tts.runs_in_browser},
+        "llm": {"name": a.llm.name, "model": a.llm.model},
+    }
+
+
+@app.get("/api/{path:path}", include_in_schema=False)
+def unknown_api(path: str):
+    raise HTTPException(404, "Không có địa chỉ này")
+
+
+if (DIST / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    if not (DIST / "index.html").exists():
+        raise HTTPException(404, "Chưa build giao diện. Chạy: npm run build trong thư mục frontend")
+    return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})
