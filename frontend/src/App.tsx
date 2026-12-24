@@ -6,11 +6,15 @@ import { useRoute } from "./lib/useRoute";
 import { DieuDuong } from "./pages/DieuDuong";
 import { GoiDien } from "./pages/GoiDien";
 import { KiemThu } from "./pages/KiemThu";
+import { NhapDon } from "./pages/NhapDon";
 import { Radar } from "./pages/Radar";
+import { TuaNhanh } from "./pages/TuaNhanh";
 
 const PAGES = [
   { id: "goi-dien", label: "Gọi điện" },
   { id: "dieu-duong", label: "Điều dưỡng" },
+  { id: "nhap-don", label: "Nhập đơn" },
+  { id: "tua-nhanh", label: "Tua 90 ngày" },
   { id: "radar", label: "Radar" },
   { id: "kiem-thu", label: "Kiểm thử" },
 ];
@@ -55,6 +59,8 @@ export function App() {
         )}
         {info && page === "goi-dien" && <GoiDien key={params.get("bn")} info={info} patientId={Number(params.get("bn")) || null} />}
         {info && page === "dieu-duong" && <DieuDuong patientId={Number(params.get("bn")) || null} />}
+        {info && page === "nhap-don" && <NhapDon isMock={info.ocr.name === "mock"} />}
+        {info && page === "tua-nhanh" && <TuaNhanh />}
         {info && page === "kiem-thu" && <KiemThu />}
         {info && page === "radar" && <Radar />}
       </main>

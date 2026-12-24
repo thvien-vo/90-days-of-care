@@ -8,5 +8,7 @@ import "./styles/goi-dien.css";
 import "./styles/dieu-duong.css";
 import "./styles/vi-thuoc.css";
 import "./styles/bang-so.css";
+import "./styles/nhap-don.css";
+import "./styles/tua-nhanh.css";
 
 createRoot(document.getElementById("root")!).render(<App />);
